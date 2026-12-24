@@ -67,9 +67,9 @@ export function InstallTabs() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[680px] overflow-hidden rounded-[20px] border border-black/10 bg-[#11131b] text-left text-white shadow-[0_24px_60px_-24px_rgba(17,19,27,0.38)]">
+    <div className="mx-auto w-full max-w-[680px] overflow-hidden rounded-[20px] border border-black/10 bg-[#f5f7fb] text-left text-[#11131b] shadow-[0_18px_40px_-24px_rgba(17,19,27,0.14)]">
       {/* Header bar: pill tabs + copy action */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/8 bg-white px-4 py-3 sm:px-5">
         <div
           role="tablist"
           aria-label="Install and usage commands"
@@ -89,8 +89,8 @@ export function InstallTabs() {
                 }}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
                   isActive
-                    ? "bg-white text-[#11131b]"
-                    : "text-white/65 hover:bg-white/10 hover:text-white"
+                    ? "bg-[#11131b] text-white"
+                    : "text-[#525866] hover:bg-black/5 hover:text-[#11131b]"
                 }`}
               >
                 {tab.label}
@@ -103,16 +103,16 @@ export function InstallTabs() {
           type="button"
           onClick={handleCopy}
           aria-label={copied ? "Command copied" : "Copy command"}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/90 transition-colors duration-150 hover:bg-white/18 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-xs font-medium text-[#11131b] transition-colors duration-150 hover:bg-[#f5f7fb]"
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2} />
+              <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} />
               <span>Copied</span>
             </>
           ) : (
             <>
-              <Copy className="h-3.5 w-3.5 text-white/70" strokeWidth={1.75} />
+              <Copy className="h-3.5 w-3.5 text-[#525866]" strokeWidth={1.75} />
               <span>Copy</span>
             </>
           )}
@@ -120,31 +120,28 @@ export function InstallTabs() {
       </div>
 
       {/* Multi-line command body: zero awkward mid-word wrapping */}
-      <div className="px-5 py-5 font-mono text-[13px] leading-[1.9] text-white/92 sm:px-6 sm:text-[13.5px]">
+      <div className="px-5 py-5 font-mono text-[13px] leading-[1.9] text-[#11131b] sm:px-6 sm:text-[13.5px]">
         <div className="space-y-0.5 overflow-x-auto">
           {current.lines.map((line) => (
             <div key={line} className="flex items-start gap-3 whitespace-nowrap">
-              <span
-                aria-hidden="true"
-                className="select-none text-white/35"
-              >
+              <span aria-hidden="true" className="select-none text-[#727988]">
                 $
               </span>
-              <code className="text-white/92">{line}</code>
+              <code>{line}</code>
             </div>
           ))}
         </div>
       </div>
 
       {/* Quiet contextual footnote */}
-      <div className="border-t border-white/8 bg-white/[0.02] px-5 py-3 text-xs text-white/55 sm:px-6">
+      <div className="border-t border-black/8 bg-white/70 px-5 py-3 text-xs text-[#525866] sm:px-6">
         {current.note}
         {current.noteHref && current.noteLinkText && (
           <a
             href={current.noteHref}
             target="_blank"
             rel="noreferrer"
-            className="text-white/85 underline underline-offset-2 transition-colors hover:text-white"
+            className="text-[#3142FF] underline underline-offset-2 transition-colors hover:text-[#1e2ab8]"
           >
             {current.noteLinkText}
           </a>
