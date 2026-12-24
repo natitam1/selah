@@ -228,7 +228,7 @@ export function SelahAppShowcase() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [zenMode, setZenMode] = useState(false);
   const [paragraphMode, setParagraphMode] = useState(true);
-  const [fontSize, setFontSize] = useState(17);
+  const [fontSize, setFontSize] = useState(18);
 
   const theme = THEMES[themeId];
   const sample = SAMPLES[sampleIdx] ?? SAMPLES[0];
@@ -258,7 +258,7 @@ export function SelahAppShowcase() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[980px] px-4">
+    <div className="mx-auto w-full max-w-[1160px] px-4 sm:px-6">
       {/* Real GTK4 + libadwaita Selah desktop window */}
       <div
         className="overflow-hidden rounded-[12px] border shadow-[0_32px_90px_-24px_rgba(17,19,27,0.42)] transition-colors duration-200"
@@ -418,10 +418,10 @@ export function SelahAppShowcase() {
         </div>
 
         {/* Main Split Area: Left Books Sidebar + Right Scripture Canvas */}
-        <div className="flex min-h-[410px]">
+        <div className="flex min-h-[480px] sm:min-h-[540px]">
           {showSidebar && (
             <aside
-              className="hidden w-[224px] shrink-0 flex-col border-r transition-colors duration-200 md:flex"
+              className="hidden w-[244px] shrink-0 flex-col border-r transition-colors duration-200 md:flex"
               style={{
                 backgroundColor: theme.sidebarBg,
                 borderColor: theme.border,
@@ -474,8 +474,8 @@ export function SelahAppShowcase() {
           )}
 
           {/* Reading Canvas (adw::Clamp 720px centered) */}
-          <main className="flex-1 overflow-y-auto px-6 py-8 text-left sm:px-10 sm:py-9">
-            <div className="mx-auto max-w-[640px]">
+          <main className="flex-1 overflow-y-auto px-6 py-8 text-left sm:px-12 sm:py-10">
+            <div className="mx-auto max-w-[720px]">
               <h3
                 className="font-serif-scripture text-[28px] font-medium tracking-tight sm:text-[32px]"
                 style={{ color: theme.text }}
