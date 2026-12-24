@@ -24,7 +24,7 @@
 - **Offline-First + Official YouVersion Platform API v1:**
   - Ships with the complete 66-book public-domain **Berean Standard Bible (BSB)** indexed with **SQLite FTS5** (`<2ms` full-text search across all 31,086 verses).
   - Integrated with **YouVersion Platform API v1** (`api.youversion.com/v1`) for **360+ translations across 277 languages**, searchable translation picker in the GTK4 app, live **Verse of the Day**, required publisher attribution, and strict `Cache-Control` TTL caching.
-  - Zero hardcoded keys in Rust source: supports runtime `YVP_APP_KEY`, Linux Secret Service (`oo7`) keyring override (`selah key set <KEY>`), and build-time `SELAH_YVP_APP_KEY` configuration.
+  - Ships with a built-in non-commercial YouVersion Platform App Key so every user gets all translations and Verse of the Day with zero setup. Power users can override it anytime via `YVP_APP_KEY`, Linux Secret Service (`oo7`) keyring (`selah key set <KEY>`), or `SELAH_YVP_APP_KEY` at build time.
 - **Headless CLI & Agent-Drivable:** Query passages, browse translations across languages, run FTS5 search, and fetch Verse of the Day with `--json` output and zero display required.
 
 ## Quick Install on Omarchy
@@ -84,7 +84,7 @@ selah skill install
 - Compiled with `#![forbid(unsafe_code)]`, `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]`.
 - Strict `rustls` TLS (zero OpenSSL C dependency).
 - Atomic SQLite WAL study database and temp-file + `sync_all` + rename Markdown exports.
-- Zero hardcoded API keys or secrets in repository source.
+- Uses YouVersion's documented non-secret client App Key for zero-setup access (no account secrets or private credentials in the repo).
 
 ## License
 

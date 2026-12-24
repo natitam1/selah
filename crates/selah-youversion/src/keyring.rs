@@ -1,10 +1,11 @@
 //! Secure Linux Secret Service (`oo7`) credential storage for YouVersion keys and tokens.
 //!
 //! Resolution order for the YouVersion Platform App Key (which YouVersion documents as a
-//! non-secret client identifier):
+//! non-secret client identifier safe to include in source code):
 //! 1. `YVP_APP_KEY` environment variable (runtime override)
 //! 2. Linux Secret Service (`oo7`) keyring (`selah key set <KEY>`)
-//! 3. `SELAH_YVP_APP_KEY` build-time environment variable (`option_env!`, never hardcoded in source)
+//! 3. `SELAH_YVP_APP_KEY` build-time environment variable (`option_env!`)
+//! 4. Built-in default non-commercial App Key for zero-setup out-of-the-box access
 
 use std::collections::HashMap;
 
@@ -15,12 +16,17 @@ const KEYRING_ATTR_KIND: &str = "kind";
 const APP_NAME: &str = "selah";
 const KIND_YVP_APP_KEY: &str = "yvp_app_key";
 
-/// Optional build-time App Key injected via `SELAH_YVP_APP_KEY` env var during `cargo build`.
+/// Default non-commercial YouVersion Platform App Key (not a secret per YouVersion docs).
+/// Users can override this at runtime with `YVP_APP_KEY` or `selah key set <KEY>`.
+const DEFAULT_PUBLIC_APP_KEY: &str = "qYpHVUNL7GZZcsWskxmXgzyls8KG90LcJahfAMDGc42pyfid";
+
+/// Returns the built-in App Key (preferring `SELAH_YVP_APP_KEY` at build time if provided).
 #[must_use]
 pub fn bundled_app_key() -> Option<&'static str> {
     option_env!("SELAH_YVP_APP_KEY")
         .map(str::trim)
         .filter(|s| !s.is_empty())
+        .or(Some(DEFAULT_PUBLIC_APP_KEY))
 }
 
 /// Identifies where the active App Key came from without exposing the key value.
@@ -37,7 +43,7 @@ impl AppKeySource {
         match self {
             Self::EnvVar => "YVP_APP_KEY environment variable",
             Self::Keyring => "Linux Secret Service keyring (oo7)",
-            Self::BuildTime => "built-in release configuration",
+            Self::BuildTime => "built-in default App Key",
         }
     }
 }
