@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "rust-skills": {
+      "commit": "0e94a9e517cb2539bfd30694f5d785f610c27374",
+      "computedHash": "eb4cf75480d31d48bd1ff4f4ac7d9eabe19b50e294d3166fc558b9d8adf526c4",
+      "skillPath": "SKILL.md",
+      "source": "leonardomso/rust-skills",
+      "sourceType": "github"
+    },
+    "youversion-platform-api": {
+      "commit": "a6327277dc4fdb18e93a57ce17968b25ae52fff9",
+      "computedHash": "ebf7112f1118e9bb547a632d24d303cf4b3380e426e31009b62f7d366691102d",
+      "skillPath": "skills/youversion-platform-api/SKILL.md",
+      "source": "youversion/platform-skills",
+      "sourceType": "github"
+    },
+    "youversion-platform-js": {
+      "commit": "a6327277dc4fdb18e93a57ce17968b25ae52fff9",
+      "computedHash": "462c1501578bccbec68b50eb4a98f934535be72d476bccd1e602d78decf53987",
+      "skillPath": "skills/youversion-platform-js/SKILL.md",
+      "source": "youversion/platform-skills",
+      "sourceType": "github"
+    },
+    "youversion-platform-react": {
+      "commit": "a6327277dc4fdb18e93a57ce17968b25ae52fff9",
+      "computedHash": "3ce6fe7891ecbf196d6d29834e1e0003a239aeb7ec3223685d3b03adcb5ddac3",
+      "skillPath": "skills/youversion-platform-react/SKILL.md",
+      "source": "youversion/platform-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { Inter, Literata, JetBrains_Mono } from "next/font/google";
+import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const literata = Literata({
+  subsets: ["latin"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Selah — The Native Rust Bible App for Omarchy",
+  description:
+    "Blazing-fast, distraction-free, native Rust + GTK4 Bible reader built for Omarchy Linux. Live Omarchy theme sync, sub-2ms offline FTS5 search, and official YouVersion Platform API support.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className={`${inter.variable} ${literata.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen antialiased selection:bg-[#3646ff]/20 selection:text-[#161822]">
+        {children}
+      </body>
+    </html>
+  );
+}

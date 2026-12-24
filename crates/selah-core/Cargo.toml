@@ -1,0 +1,20 @@
+[package]
+name = "selah-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+rusqlite.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+directories.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Selah
+GenericName=Bible Reader
+Comment=Blazing-fast, distraction-free native Rust Bible app for Omarchy
+Exec=selah open
+Icon=selah
+Terminal=false
+Categories=Education;Literature;Utility;
+Keywords=bible;scripture;youversion;reading;study;
+StartupWMClass=org.selah.Bible
