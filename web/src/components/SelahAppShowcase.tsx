@@ -2,124 +2,129 @@
 
 import { useState } from "react";
 import {
-  BookOpen,
-  Bookmark,
-  Flame,
-  Search,
-  Plus,
   ChevronLeft,
   ChevronRight,
-  RotateCw,
-  Check,
+  HelpCircle,
   Maximize2,
+  Minimize2,
+  PanelLeft,
+  Search,
 } from "lucide-react";
 import { SelahLogo } from "@/components/SelahLogo";
 
-type ThemeId = "coral" | "rose-pine" | "tokyo-night" | "catppuccin";
+type ThemeId = "rose-pine" | "tokyo-night" | "catppuccin";
 
-interface MockTheme {
+interface OmarchyMockTheme {
   id: ThemeId;
   label: string;
+  isDark: boolean;
+  windowBg: string;
+  topbarBg: string;
   sidebarBg: string;
-  sidebarText: string;
-  sidebarMuted: string;
-  sidebarPill: string;
-  dotColor: string;
-  activeTabBg: string;
-  activeTabText: string;
-  canvasBg: string;
-  canvasText: string;
-  canvasMuted: string;
-  borderSubtle: string;
-  highlightBg: string;
+  pillBg: string;
+  inputBg: string;
+  text: string;
+  muted: string;
+  border: string;
   accent: string;
+  accentText: string;
+  rowActiveBg: string;
+  highlightBg: string;
 }
 
-const THEMES: Record<ThemeId, MockTheme> = {
-  coral: {
-    id: "coral",
-    label: "Arc Coral",
-    sidebarBg: "#FF8B84",
-    sidebarText: "#2A0F0E",
-    sidebarMuted: "rgba(42, 15, 14, 0.72)",
-    sidebarPill: "rgba(255, 255, 255, 0.36)",
-    dotColor: "rgba(42, 15, 14, 0.24)",
-    activeTabBg: "#FFFFFF",
-    activeTabText: "#161822",
-    canvasBg: "#FFFFFF",
-    canvasText: "#161822",
-    canvasMuted: "#687082",
-    borderSubtle: "rgba(17, 19, 27, 0.08)",
-    highlightBg: "rgba(255, 214, 10, 0.26)",
-    accent: "#3142FF",
-  },
+const THEMES: Record<ThemeId, OmarchyMockTheme> = {
   "rose-pine": {
     id: "rose-pine",
-    label: "Rosé Pine",
-    sidebarBg: "#EDE7E1",
-    sidebarText: "#474267",
-    sidebarMuted: "#6F6A89",
-    sidebarPill: "rgba(86, 148, 159, 0.14)",
-    dotColor: "rgba(71, 66, 103, 0.24)",
-    activeTabBg: "#FAF4ED",
-    activeTabText: "#474267",
-    canvasBg: "#FAF4ED",
-    canvasText: "#474267",
-    canvasMuted: "#7E7996",
-    borderSubtle: "rgba(71, 66, 103, 0.1)",
-    highlightBg: "rgba(234, 157, 52, 0.2)",
-    accent: "#56949F",
+    label: "Rosé Pine Dawn",
+    isDark: false,
+    windowBg: "#faf4ed",
+    topbarBg: "#f2e9e1",
+    sidebarBg: "#f2e9e1",
+    pillBg: "#e8dfd7",
+    inputBg: "#faf4ed",
+    text: "#575279",
+    muted: "#797593",
+    border: "rgba(87, 82, 121, 0.14)",
+    accent: "#56949f",
+    accentText: "#faf4ed",
+    rowActiveBg: "rgba(86, 148, 159, 0.14)",
+    highlightBg: "rgba(234, 157, 52, 0.22)",
   },
   "tokyo-night": {
     id: "tokyo-night",
     label: "Tokyo Night",
-    sidebarBg: "#16161E",
-    sidebarText: "#C0CAF5",
-    sidebarMuted: "#7B85B0",
-    sidebarPill: "rgba(122, 162, 247, 0.16)",
-    dotColor: "rgba(192, 202, 245, 0.32)",
-    activeTabBg: "#24283B",
-    activeTabText: "#E0E6FF",
-    canvasBg: "#1A1B26",
-    canvasText: "#C0CAF5",
-    canvasMuted: "#828BB8",
-    borderSubtle: "rgba(192, 202, 245, 0.1)",
+    isDark: true,
+    windowBg: "#1a1b26",
+    topbarBg: "#16161e",
+    sidebarBg: "#16161e",
+    pillBg: "#24283b",
+    inputBg: "#1f2335",
+    text: "#c0caf5",
+    muted: "#828bb8",
+    border: "rgba(192, 202, 245, 0.12)",
+    accent: "#7aa2f7",
+    accentText: "#16161e",
+    rowActiveBg: "rgba(122, 162, 247, 0.18)",
     highlightBg: "rgba(224, 175, 104, 0.2)",
-    accent: "#7AA2F7",
   },
   catppuccin: {
     id: "catppuccin",
-    label: "Catppuccin",
+    label: "Catppuccin Mocha",
+    isDark: true,
+    windowBg: "#1e1e2e",
+    topbarBg: "#181825",
     sidebarBg: "#181825",
-    sidebarText: "#CDD6F4",
-    sidebarMuted: "#9399B2",
-    sidebarPill: "rgba(203, 166, 247, 0.16)",
-    dotColor: "rgba(205, 214, 244, 0.32)",
-    activeTabBg: "#313244",
-    activeTabText: "#EDF0FF",
-    canvasBg: "#1E1E2E",
-    canvasText: "#CDD6F4",
-    canvasMuted: "#9399B2",
-    borderSubtle: "rgba(205, 214, 244, 0.1)",
+    pillBg: "#313244",
+    inputBg: "#242536",
+    text: "#cdd6f4",
+    muted: "#9399b2",
+    border: "rgba(205, 214, 244, 0.12)",
+    accent: "#cba6f7",
+    accentText: "#181825",
+    rowActiveBg: "rgba(203, 166, 247, 0.18)",
     highlightBg: "rgba(249, 226, 175, 0.18)",
-    accent: "#CBA6F7",
   },
 };
 
+interface BookRow {
+  name: string;
+  usfm: string;
+  chapters: number;
+  sampleId?: string;
+}
+
+const SIDEBAR_BOOKS: BookRow[] = [
+  { name: "Genesis", usfm: "GEN", chapters: 50, sampleId: "gen-1" },
+  { name: "Exodus", usfm: "EXO", chapters: 40 },
+  { name: "Psalms", usfm: "PSA", chapters: 150, sampleId: "psa-23" },
+  { name: "Proverbs", usfm: "PRO", chapters: 31 },
+  { name: "Isaiah", usfm: "ISA", chapters: 66 },
+  { name: "Matthew", usfm: "MAT", chapters: 28 },
+  { name: "Mark", usfm: "MRK", chapters: 16 },
+  { name: "Luke", usfm: "LUK", chapters: 24 },
+  { name: "John", usfm: "JHN", chapters: 21, sampleId: "jhn-3" },
+  { name: "Acts", usfm: "ACT", chapters: 28 },
+  { name: "Romans", usfm: "ROM", chapters: 16, sampleId: "rom-8" },
+  { name: "Hebrews", usfm: "HEB", chapters: 13 },
+  { name: "Revelation", usfm: "REV", chapters: 22 },
+];
+
 interface ChapterSample {
   id: string;
-  label: string;
+  book: string;
   usfm: string;
-  subtitle: string;
+  chapter: number;
+  totalChapters: number;
   verses: { num: number; text: string; highlighted?: boolean }[];
 }
 
 const SAMPLES: ChapterSample[] = [
   {
-    id: "john-3",
-    label: "John 3",
-    usfm: "JHN.3",
-    subtitle: "Berean Standard Bible (BSB)",
+    id: "jhn-3",
+    book: "John",
+    usfm: "JHN",
+    chapter: 3,
+    totalChapters: 21,
     verses: [
       {
         num: 14,
@@ -141,10 +146,11 @@ const SAMPLES: ChapterSample[] = [
     ],
   },
   {
-    id: "psalm-23",
-    label: "Psalm 23",
-    usfm: "PSA.23",
-    subtitle: "Berean Standard Bible (BSB)",
+    id: "psa-23",
+    book: "Psalms",
+    usfm: "PSA",
+    chapter: 23,
+    totalChapters: 150,
     verses: [
       {
         num: 1,
@@ -166,10 +172,11 @@ const SAMPLES: ChapterSample[] = [
     ],
   },
   {
-    id: "romans-8",
-    label: "Romans 8",
-    usfm: "ROM.8",
-    subtitle: "Berean Standard Bible (BSB)",
+    id: "rom-8",
+    book: "Romans",
+    usfm: "ROM",
+    chapter: 8,
+    totalChapters: 16,
     verses: [
       {
         num: 28,
@@ -186,240 +193,360 @@ const SAMPLES: ChapterSample[] = [
       },
     ],
   },
+  {
+    id: "gen-1",
+    book: "Genesis",
+    usfm: "GEN",
+    chapter: 1,
+    totalChapters: 50,
+    verses: [
+      {
+        num: 1,
+        text: "In the beginning God created the heavens and the earth.",
+        highlighted: true,
+      },
+      {
+        num: 2,
+        text: "Now the earth was formless and void, and darkness was over the surface of the deep. And the Spirit of God was hovering over the surface of the waters.",
+      },
+      {
+        num: 3,
+        text: "And God said, “Let there be light,” and there was light.",
+      },
+      {
+        num: 4,
+        text: "And God saw that the light was good, and He separated the light from the darkness.",
+      },
+    ],
+  },
 ];
 
 export function SelahAppShowcase() {
-  const [themeId, setThemeId] = useState<ThemeId>("coral");
-  const [sampleId, setSampleId] = useState<string>("john-3");
-  const [query, setQuery] = useState<string>("");
+  const [themeId, setThemeId] = useState<ThemeId>("rose-pine");
+  const [sampleIdx, setSampleIdx] = useState(0);
+  const [query, setQuery] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [zenMode, setZenMode] = useState(false);
+  const [paragraphMode, setParagraphMode] = useState(true);
+  const [fontSize, setFontSize] = useState(17);
 
   const theme = THEMES[themeId];
-  const sample = SAMPLES.find((s) => s.id === sampleId) ?? SAMPLES[0];
+  const sample = SAMPLES[sampleIdx] ?? SAMPLES[0];
 
   const filteredVerses = query.trim()
-    ? sample.verses.filter((v) =>
-        v.text.toLowerCase().includes(query.trim().toLowerCase())
+    ? sample.verses.filter(
+        (v) =>
+          v.text.toLowerCase().includes(query.trim().toLowerCase()) ||
+          `${sample.book} ${sample.chapter}:${v.num}`
+            .toLowerCase()
+            .includes(query.trim().toLowerCase())
       )
     : sample.verses;
 
+  const showSidebar = sidebarOpen && !zenMode;
+
+  const startCh = Math.max(1, sample.chapter - 4);
+  const endCh = Math.min(sample.totalChapters, startCh + 8);
+  const chapterStrip = Array.from(
+    { length: endCh - startCh + 1 },
+    (_, i) => startCh + i
+  );
+
+  const stepSample = (delta: number) => {
+    setSampleIdx((i) => (i + delta + SAMPLES.length) % SAMPLES.length);
+    setQuery("");
+  };
+
   return (
-    <div className="mx-auto w-full max-w-[940px] px-4">
+    <div className="mx-auto w-full max-w-[980px] px-4">
+      {/* Real GTK4 + libadwaita Selah desktop window */}
       <div
-        className="overflow-hidden rounded-[20px] p-1.5 shadow-[0_32px_90px_-24px_rgba(17,19,27,0.42)] ring-1 ring-white/25 transition-colors duration-200"
-        style={{ backgroundColor: theme.sidebarBg }}
+        className="overflow-hidden rounded-[12px] border shadow-[0_32px_90px_-24px_rgba(17,19,27,0.42)] transition-colors duration-200"
+        style={{
+          backgroundColor: theme.windowBg,
+          borderColor: theme.border,
+          color: theme.text,
+        }}
       >
-        <div className="grid min-h-[420px] grid-cols-1 overflow-hidden rounded-[14px] md:grid-cols-[232px_1fr]">
-          <aside
-            className="flex flex-col justify-between p-4 transition-colors duration-200"
+        {/* Top Header Bar (matches crates/selah-app/src/ui.rs) */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 text-xs transition-colors duration-200"
+          style={{
+            backgroundColor: theme.topbarBg,
+            borderColor: theme.border,
+          }}
+        >
+          <div className="flex items-center gap-1">
+            <span className="mr-1 inline-flex items-center justify-center">
+              <SelahLogo
+                variant={theme.isDark ? "inverted" : "brand"}
+                className="h-5 w-5 shrink-0"
+              />
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setZenMode(false);
+                setSidebarOpen((v) => !v);
+              }}
+              aria-label="Toggle sidebar"
+              title="Toggle Sidebar (Ctrl+B)"
+              className="rounded-md p-1.5 transition-colors hover:bg-black/5"
+              style={{ color: theme.muted }}
+            >
+              <PanelLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onClick={() => stepSample(-1)}
+              aria-label="Previous chapter"
+              title="Previous Chapter ([)"
+              className="rounded-md p-1.5 transition-colors hover:bg-black/5"
+              style={{ color: theme.muted }}
+            >
+              <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onClick={() => stepSample(1)}
+              className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+              style={{
+                backgroundColor: theme.pillBg,
+                color: theme.text,
+              }}
+              title="Switch chapter preview"
+            >
+              {sample.book} {sample.chapter} ▾
+            </button>
+            <button
+              type="button"
+              onClick={() => stepSample(1)}
+              aria-label="Next chapter"
+              title="Next Chapter (])"
+              className="rounded-md p-1.5 transition-colors hover:bg-black/5"
+              style={{ color: theme.muted }}
+            >
+              <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          </div>
+
+          <div
+            className="flex min-w-[180px] max-w-[300px] flex-1 items-center gap-2 rounded-md border px-2.5 py-1"
             style={{
-              backgroundColor: theme.sidebarBg,
-              color: theme.sidebarText,
+              backgroundColor: theme.inputBg,
+              borderColor: theme.border,
             }}
           >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full transition-colors"
-                    style={{ backgroundColor: theme.dotColor }}
-                  />
-                  <span
-                    className="h-2.5 w-2.5 rounded-full transition-colors"
-                    style={{ backgroundColor: theme.dotColor }}
-                  />
-                  <span
-                    className="h-2.5 w-2.5 rounded-full transition-colors"
-                    style={{ backgroundColor: theme.dotColor }}
-                  />
-                </div>
-                <div
-                  className="flex items-center gap-1.5"
-                  style={{ color: theme.sidebarMuted }}
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <RotateCw className="h-3 w-3" strokeWidth={1.75} />
-                </div>
-              </div>
+            <Search
+              className="h-3.5 w-3.5 shrink-0"
+              strokeWidth={1.75}
+              style={{ color: theme.muted }}
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search Scripture (/)…"
+              aria-label="Search Scripture"
+              className="w-full bg-transparent text-xs outline-none placeholder:text-current placeholder:opacity-60"
+              style={{ color: theme.text }}
+            />
+          </div>
 
+          <div className="flex items-center gap-1">
+            <span
+              className="rounded-md px-2 py-1 font-mono text-[11px] font-medium"
+              style={{ backgroundColor: theme.pillBg, color: theme.text }}
+            >
+              BSB
+            </span>
+            <button
+              type="button"
+              onClick={() => setFontSize((s) => Math.max(14, s - 1))}
+              aria-label="Smaller text"
+              title="Smaller Text (Ctrl+-)"
+              className="rounded-md px-1.5 py-1 text-xs font-medium transition-colors hover:bg-black/5"
+              style={{ color: theme.muted }}
+            >
+              A-
+            </button>
+            <button
+              type="button"
+              onClick={() => setFontSize((s) => Math.min(22, s + 1))}
+              aria-label="Larger text"
+              title="Larger Text (Ctrl++)"
+              className="rounded-md px-1.5 py-1 text-xs font-medium transition-colors hover:bg-black/5"
+              style={{ color: theme.muted }}
+            >
+              A+
+            </button>
+            <button
+              type="button"
+              onClick={() => setParagraphMode((v) => !v)}
+              aria-label="Toggle paragraph or verse-per-line mode"
+              title="Toggle Paragraph / Verse-per-line Mode"
+              className="rounded-md px-2 py-1 text-xs font-medium transition-colors"
+              style={{
+                backgroundColor: paragraphMode ? "transparent" : theme.pillBg,
+                color: paragraphMode ? theme.muted : theme.text,
+              }}
+            >
+              ¶
+            </button>
+            <button
+              type="button"
+              onClick={() => setZenMode((v) => !v)}
+              aria-label="Toggle Zen mode"
+              title="Zen Focus Mode (z)"
+              className="rounded-md p-1.5 transition-colors hover:bg-black/5"
+              style={{ color: zenMode ? theme.accent : theme.muted }}
+            >
+              {zenMode ? (
+                <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+              )}
+            </button>
+            <span
+              aria-hidden="true"
+              className="hidden rounded-md px-1.5 py-1 text-xs sm:inline-flex"
+              style={{ color: theme.muted }}
+            >
+              <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </span>
+          </div>
+        </div>
+
+        {/* Main Split Area: Left Books Sidebar + Right Scripture Canvas */}
+        <div className="flex min-h-[410px]">
+          {showSidebar && (
+            <aside
+              className="hidden w-[224px] shrink-0 flex-col border-r transition-colors duration-200 md:flex"
+              style={{
+                backgroundColor: theme.sidebarBg,
+                borderColor: theme.border,
+              }}
+            >
               <div
-                className="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"
-                style={{ backgroundColor: theme.sidebarPill }}
+                className="px-4 pb-1 pt-3 text-[11px] font-medium"
+                style={{ color: theme.muted }}
               >
-                <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} style={{ color: theme.sidebarMuted }} />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search verses"
-                  aria-label="Filter preview verses"
-                  className="w-full bg-transparent text-xs outline-none placeholder:text-current placeholder:opacity-70"
-                  style={{ color: theme.sidebarText }}
-                />
+                Books
               </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {[
-                  { icon: Flame, label: "Daily" },
-                  { icon: Bookmark, label: "Saved" },
-                  { icon: Maximize2, label: "Zen" },
-                ].map(({ icon: Icon, label }) => (
-                  <div
-                    key={label}
-                    className="flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium"
-                    style={{ backgroundColor: theme.sidebarPill }}
-                  >
-                    <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    <span className="text-[11px]">{label}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-1">
-                <div
-                  className="mb-1.5 px-2 text-xs font-medium"
-                  style={{ color: theme.sidebarMuted }}
-                >
-                  Reading
-                </div>
-                <div className="space-y-0.5">
-                  {SAMPLES.map((item) => {
-                    const active = item.id === sample.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setSampleId(item.id);
-                          setQuery("");
-                        }}
-                        className="flex w-full items-center justify-between rounded-full px-3 py-2 text-left text-xs font-medium transition-colors duration-150"
-                        style={{
-                          backgroundColor: active ? theme.activeTabBg : "transparent",
-                          color: active ? theme.activeTabText : theme.sidebarText,
-                        }}
-                      >
-                        <span className="flex items-center gap-2">
-                          <BookOpen className="h-3.5 w-3.5" strokeWidth={1.6} />
-                          {item.label}
-                        </span>
-                        <span
-                          className="font-mono text-[11px]"
-                          style={{ color: active ? theme.canvasMuted : theme.sidebarMuted }}
-                        >
-                          {item.usfm}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div
-                className="flex items-center gap-2 border-t pt-3 text-xs"
-                style={{
-                  borderColor: theme.borderSubtle,
-                  color: theme.sidebarMuted,
-                }}
-              >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>YouVersion and BSB</span>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-2">
-              <div
-                className="mb-2 text-xs font-medium"
-                style={{ color: theme.sidebarMuted }}
-              >
-                Omarchy theme
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {(Object.keys(THEMES) as ThemeId[]).map((id) => {
-                  const t = THEMES[id];
-                  const selected = id === themeId;
+              <div className="flex-1 overflow-y-auto px-2 pb-3">
+                {SIDEBAR_BOOKS.map((book) => {
+                  const active = book.usfm === sample.usfm;
+                  const interactiveIdx = book.sampleId
+                    ? SAMPLES.findIndex((s) => s.id === book.sampleId)
+                    : -1;
                   return (
                     <button
-                      key={id}
+                      key={book.usfm}
                       type="button"
-                      onClick={() => setThemeId(id)}
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150"
+                      onClick={() => {
+                        if (interactiveIdx >= 0) {
+                          setSampleIdx(interactiveIdx);
+                          setQuery("");
+                        }
+                      }}
+                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition-colors duration-150 ${
+                        interactiveIdx >= 0
+                          ? "cursor-pointer"
+                          : "cursor-default opacity-75"
+                      }`}
                       style={{
-                        backgroundColor: selected
-                          ? theme.activeTabBg
-                          : theme.sidebarPill,
-                        color: selected ? theme.activeTabText : theme.sidebarText,
+                        backgroundColor: active
+                          ? theme.rowActiveBg
+                          : "transparent",
+                        color: active ? theme.text : theme.muted,
+                        fontWeight: active ? 500 : 400,
                       }}
                     >
-                      {selected && <Check className="h-3 w-3" strokeWidth={2} />}
-                      {t.label}
+                      <span>{book.name}</span>
+                      <span className="font-mono text-[11px] tabular-nums opacity-75">
+                        {book.chapters}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-            </div>
-          </aside>
+            </aside>
+          )}
 
-          <main
-            className="flex flex-col justify-between p-6 transition-colors duration-200 sm:p-9"
-            style={{
-              backgroundColor: theme.canvasBg,
-              color: theme.canvasText,
-            }}
-          >
-            <div>
-              <div
-                className="mb-6 flex items-center justify-between border-b pb-3"
-                style={{ borderColor: theme.borderSubtle }}
+          {/* Reading Canvas (adw::Clamp 720px centered) */}
+          <main className="flex-1 overflow-y-auto px-6 py-8 text-left sm:px-10 sm:py-9">
+            <div className="mx-auto max-w-[640px]">
+              <h3
+                className="font-serif-scripture text-[28px] font-medium tracking-tight sm:text-[32px]"
+                style={{ color: theme.text }}
               >
-                <span className="inline-flex items-center gap-2 text-xs font-semibold">
-                  <SelahLogo
-                    variant={
-                      themeId === "tokyo-night" || themeId === "catppuccin"
-                        ? "inverted"
-                        : "brand"
-                    }
-                    className="h-4 w-4 shrink-0"
-                  />
-                  <span>Selah</span>
-                  <span
-                    className="font-mono text-xs font-normal"
-                    style={{ color: theme.canvasMuted }}
-                  >
-                    {sample.usfm}
-                  </span>
-                </span>
-                <div
-                  className="flex items-center gap-3 text-xs"
-                  style={{ color: theme.canvasMuted }}
-                >
-                  <span>BSB</span>
-                  <span>18px Literata</span>
-                </div>
+                {sample.book} {sample.chapter}
+              </h3>
+
+              {/* Chapter Quick-Strip (matches ui.rs FlowBox) */}
+              <div className="mt-3 flex flex-wrap gap-1">
+                {chapterStrip.map((c) => {
+                  const isCurrent = c === sample.chapter;
+                  return (
+                    <span
+                      key={c}
+                      className="inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs font-medium tabular-nums"
+                      style={{
+                        backgroundColor: isCurrent
+                          ? theme.accent
+                          : "transparent",
+                        color: isCurrent ? theme.accentText : theme.muted,
+                      }}
+                    >
+                      {c}
+                    </span>
+                  );
+                })}
               </div>
 
-              <div className="mb-5">
-                <h3 className="font-serif-scripture text-2xl font-medium tracking-tight sm:text-3xl">
-                  {sample.label}
-                </h3>
+              {/* Scripture Text in Literata */}
+              {filteredVerses.length === 0 ? (
                 <p
-                  className="mt-1 text-xs"
-                  style={{ color: theme.canvasMuted }}
+                  className="mt-6 text-sm"
+                  style={{ color: theme.muted }}
                 >
-                  {sample.subtitle}
+                  No verses match in {sample.book} {sample.chapter}.
                 </p>
-              </div>
-
-              <div className="space-y-3 font-serif-scripture text-[16px] leading-[1.78] sm:text-[17.5px]">
-                {filteredVerses.length === 0 ? (
-                  <p className="text-sm" style={{ color: theme.canvasMuted }}>
-                    No verses match in this preview chapter.
-                  </p>
-                ) : (
-                  filteredVerses.map((v) => (
+              ) : paragraphMode ? (
+                <p
+                  className="mt-6 font-serif-scripture leading-[1.82]"
+                  style={{ fontSize: `${fontSize}px`, color: theme.text }}
+                >
+                  {filteredVerses.map((v, idx) => (
+                    <span
+                      key={v.num}
+                      className="rounded px-0.5 py-0.5 transition-colors duration-150"
+                      style={{
+                        backgroundColor: v.highlighted
+                          ? theme.highlightBg
+                          : "transparent",
+                      }}
+                    >
+                      <sup
+                        className="mr-1 font-sans text-[11px] font-medium tabular-nums"
+                        style={{ color: theme.muted }}
+                      >
+                        {v.num}
+                      </sup>
+                      {v.text}
+                      {idx < filteredVerses.length - 1 ? " " : ""}
+                    </span>
+                  ))}
+                </p>
+              ) : (
+                <div
+                  className="mt-6 space-y-3 font-serif-scripture leading-[1.78]"
+                  style={{ fontSize: `${fontSize}px`, color: theme.text }}
+                >
+                  {filteredVerses.map((v) => (
                     <p
                       key={v.num}
-                      className="rounded-lg px-2.5 py-1.5 transition-colors duration-150"
+                      className="rounded-md px-2 py-1 transition-colors duration-150"
                       style={{
                         backgroundColor: v.highlighted
                           ? theme.highlightBg
@@ -428,29 +555,40 @@ export function SelahAppShowcase() {
                     >
                       <sup
                         className="mr-2 font-sans text-[11px] font-medium tabular-nums"
-                        style={{ color: theme.canvasMuted }}
+                        style={{ color: theme.muted }}
                       >
                         {v.num}
                       </sup>
                       {v.text}
                     </p>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div
-              className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"
-              style={{
-                borderColor: theme.borderSubtle,
-                color: theme.canvasMuted,
-              }}
-            >
-              <span>Public Domain (CC0) Berean Standard Bible</span>
-              <span className="font-mono text-[11px] tabular-nums">GTK4 Wayland</span>
+                  ))}
+                </div>
+              )}
             </div>
           </main>
         </div>
+      </div>
+
+      {/* Quiet Omarchy theme switcher outside the app window */}
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        {(Object.keys(THEMES) as ThemeId[]).map((id) => {
+          const t = THEMES[id];
+          const selected = id === themeId;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setThemeId(id)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
+                selected
+                  ? "bg-white text-[#192064] shadow-sm"
+                  : "bg-white/12 text-white/85 ring-1 ring-white/20 hover:bg-white/20 hover:text-white"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
