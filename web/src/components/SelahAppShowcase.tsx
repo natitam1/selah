@@ -205,7 +205,7 @@ export function SelahAppShowcase() {
   return (
     <div className="mx-auto w-full max-w-[940px] px-4">
       <div
-        className="overflow-hidden rounded-[20px] p-1.5 shadow-[0_32px_90px_-24px_rgba(12,18,56,0.52)] ring-1 ring-white/25 transition-colors duration-200"
+        className="overflow-hidden rounded-[20px] p-1.5 shadow-[0_32px_90px_-24px_rgba(17,19,27,0.42)] ring-1 ring-white/25 transition-colors duration-200"
         style={{ backgroundColor: theme.sidebarBg }}
       >
         <div className="grid min-h-[420px] grid-cols-1 overflow-hidden rounded-[14px] md:grid-cols-[232px_1fr]">

@@ -1,4 +1,4 @@
-import { Github, Search, Terminal, KeyRound, Palette } from "lucide-react";
+import { Github, Search, Terminal, KeyRound } from "lucide-react";
 import { SelahAppShowcase } from "@/components/SelahAppShowcase";
 import { IllustrationStack } from "@/components/IllustrationStack";
 import { InstallTabs } from "@/components/InstallTabs";
@@ -44,7 +44,7 @@ export default function HomePage() {
 
           <p className="mx-auto mt-5 max-w-[500px] text-[15px] leading-relaxed text-white/82 sm:text-base">
             A fast, quiet native Rust reader for Wayland with offline search,
-            live desktop themes, and YouVersion API support.
+            live desktop themes, and YouVersion API support
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -52,7 +52,7 @@ export default function HomePage() {
               href="#install"
               className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-[#192064] shadow-sm transition-colors duration-150 hover:bg-white/92"
             >
-              <Terminal className="h-4 w-4 text-[#3142FF]" strokeWidth={1.75} />
+              <Terminal className="h-4 w-4" strokeWidth={1.75} />
               Install for Omarchy
             </a>
 
@@ -60,7 +60,7 @@ export default function HomePage() {
               href="https://github.com/natnael-eyuel-dev/selah"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-[#1e2ab8] px-6 py-3 text-sm font-medium text-white ring-1 ring-white/20 transition-colors duration-150 hover:bg-[#17229e]"
+              className="inline-flex items-center gap-2 rounded-full bg-white/12 px-6 py-3 text-sm font-medium text-white ring-1 ring-white/25 transition-colors duration-150 hover:bg-white/20"
             >
               <Github className="h-4 w-4" strokeWidth={1.75} />
               GitHub
@@ -80,8 +80,7 @@ export default function HomePage() {
             A quiet place for daily Scripture
           </h2>
           <p className="mx-auto mt-3 max-w-[500px] text-base leading-relaxed text-[#525866]">
-            Hover over the stack to explore. No feeds, no streaks, and no
-            Chromium memory overhead.
+            No feeds, no streaks, and no Chromium memory overhead
           </p>
 
           <div className="mt-10">
@@ -119,7 +118,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="codex-float relative -mt-12 ml-auto w-[92%] rounded-2xl bg-white p-5 shadow-[0_24px_50px_-16px_rgba(30,42,184,0.28)] ring-1 ring-black/6 transition-transform duration-200 hover:-translate-y-1">
+              <div className="relative -mt-12 ml-auto w-[92%] rounded-2xl bg-white p-5 shadow-[0_24px_50px_-16px_rgba(17,19,27,0.18)] ring-1 ring-black/6">
                 <div className="flex items-center justify-between text-xs text-[#727988]">
                   <span className="font-medium text-[#11131b]">31,086 verses indexed</span>
                   <span className="font-mono tabular-nums">0.4 ms</span>
@@ -146,10 +145,9 @@ export default function HomePage() {
         {/* Row 2: Visual Left, Text Right */}
         <div className="grid items-center gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-16">
           <div className="codex-frame-alt order-2 overflow-hidden rounded-[22px] p-6 sm:p-10 lg:order-1">
-            <div className="mx-auto max-w-[460px] rounded-2xl bg-white p-6 shadow-[0_24px_50px_-16px_rgba(30,42,184,0.25)] ring-1 ring-black/6">
-              <div className="flex items-center gap-2 text-sm font-medium text-[#11131b]">
-                <Palette className="h-4 w-4 text-[#3142FF]" strokeWidth={1.75} />
-                <span>Live desktop sync</span>
+            <div className="mx-auto max-w-[460px] rounded-2xl bg-white p-6 shadow-[0_24px_50px_-16px_rgba(17,19,27,0.16)] ring-1 ring-black/6">
+              <div className="text-sm font-medium text-[#11131b]">
+                Live desktop sync
               </div>
               <div className="mt-4 space-y-2.5 font-mono text-xs">
                 {[
@@ -219,9 +217,7 @@ export default function HomePage() {
                     Bundled offline SQLite FTS5
                   </div>
                 </div>
-                <span className="rounded-full bg-[#f5f7fb] px-3 py-1 font-mono text-xs text-[#11131b]">
-                  BSB
-                </span>
+                <span className="font-mono text-xs text-[#727988]">BSB</span>
               </div>
 
               <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/6">
@@ -233,14 +229,14 @@ export default function HomePage() {
                     Respects Cache-Control and attribution
                   </div>
                 </div>
-                <span className="rounded-full bg-[#3142FF]/10 px-3 py-1 font-mono text-xs text-[#3142FF]">
-                  v1
-                </span>
+                <span className="font-mono text-xs text-[#727988]">v1</span>
               </div>
 
               <div className="flex items-center gap-2.5 rounded-2xl bg-[#121520] px-4 py-3 text-xs text-white/90 shadow-sm">
-                <KeyRound className="h-4 w-4 text-[#8FA2FF]" strokeWidth={1.75} />
-                <span className="font-mono">Stored in Linux Secret Service (oo7)</span>
+                <KeyRound className="h-4 w-4 text-white/70" strokeWidth={1.75} />
+                <span>
+                  Stored in Linux Secret Service (<span className="font-mono">oo7</span>)
+                </span>
               </div>
             </div>
           </div>
@@ -251,7 +247,7 @@ export default function HomePage() {
           <div className="codex-frame-alt order-2 overflow-hidden rounded-[22px] p-6 sm:p-10 lg:order-1">
             <div className="mx-auto max-w-[460px] rounded-2xl bg-[#121520] p-5 font-mono text-xs leading-relaxed text-white/88 shadow-[0_24px_50px_-16px_rgba(17,19,27,0.4)]">
               <div className="text-[#8FA2FF]">$ selah passage &quot;John 3:16&quot; --json</div>
-              <pre className="mt-3 overflow-x-auto text-[11.5px] text-white/78">
+              <pre className="mt-3 overflow-x-auto text-xs text-white/78">
 {`{
   "reference": "John 3:16",
   "translation": "BSB",

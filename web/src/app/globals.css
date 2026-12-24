@@ -56,8 +56,7 @@ h2,
   html {
     scroll-behavior: auto;
   }
-  .fan-card,
-  .codex-float {
+  .fan-card {
     transition: none !important;
     transform: none !important;
   }
