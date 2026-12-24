@@ -57,7 +57,7 @@ export default function HomePage() {
             </a>
 
             <a
-              href="https://github.com/natnael-eyuel-dev/selah"
+              href="https://github.com/natitam1/selah"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-white/12 px-6 py-3 text-sm font-medium text-white ring-1 ring-white/25 transition-colors duration-150 hover:bg-white/20"
@@ -185,14 +185,15 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Row 3: Text Left, YouVersion & Keyring Visual Right */}
+        {/* Row 3: Text Left, YouVersion Built-In Visual Right */}
         <div className="grid items-center gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
           <div className="max-w-[380px]">
             <h2 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[#11131b] sm:text-[34px]">
-              Offline first, YouVersion when connected
+              Offline first, YouVersion built in
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-[#525866]">
-              Read BSB with zero setup or connect a free App Key from{" "}
+              Open BSB instantly offline, or browse 360+ translations across
+              277 languages from{" "}
               <a
                 href="https://platform.youversion.com"
                 target="_blank"
@@ -200,9 +201,9 @@ export default function HomePage() {
                 className="text-[#3142FF] underline underline-offset-2"
               >
                 platform.youversion.com
-              </a>
-              . Keys live in your Linux Secret Service keyring, never in plain
-              config files.
+              </a>{" "}
+              with zero API key setup. Power users can still override the key in
+              Linux Secret Service.
             </p>
           </div>
 
@@ -226,7 +227,7 @@ export default function HomePage() {
                     YouVersion Platform API
                   </div>
                   <div className="text-xs text-[#727988]">
-                    Respects Cache-Control and attribution
+                    360+ translations, 277 languages, zero setup
                   </div>
                 </div>
                 <span className="font-mono text-xs text-[#727988]">v1</span>
@@ -235,7 +236,7 @@ export default function HomePage() {
               <div className="flex items-center gap-2.5 rounded-2xl bg-[#121520] px-4 py-3 text-xs text-white/90 shadow-sm">
                 <KeyRound className="h-4 w-4 text-white/70" strokeWidth={1.75} />
                 <span>
-                  Stored in Linux Secret Service (<span className="font-mono">oo7</span>)
+                  Optional override in Linux Secret Service (<span className="font-mono">oo7</span>)
                 </span>
               </div>
             </div>
@@ -321,7 +322,7 @@ export default function HomePage() {
                 YouVersion Platform
               </a>
               <a
-                href="https://github.com/natnael-eyuel-dev/selah"
+                href="https://github.com/natitam1/selah"
                 target="_blank"
                 rel="noreferrer"
                 className="transition-colors hover:text-[#11131b]"

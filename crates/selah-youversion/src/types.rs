@@ -26,6 +26,19 @@ impl BibleSummary {
             .or(self.title.as_deref())
             .unwrap_or(&self.abbreviation)
     }
+
+    #[must_use]
+    pub fn display_abbrev(&self) -> &str {
+        self.localized_abbreviation
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or(&self.abbreviation)
+    }
+
+    #[must_use]
+    pub fn lang(&self) -> &str {
+        self.language_tag.as_deref().unwrap_or("und")
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -38,6 +51,7 @@ pub struct BibleMetadata {
     pub language_tag: Option<String>,
     pub copyright: Option<String>,
     pub promotional_content: Option<String>,
+    pub publisher_name: Option<String>,
     pub publisher_url: Option<String>,
     #[serde(default)]
     pub books: Vec<String>,
@@ -45,8 +59,8 @@ pub struct BibleMetadata {
 }
 
 impl BibleMetadata {
-    /// Returns the required attribution string per YouVersion Platform guidelines:
-    /// `copyright` trimmed, falling back to `promotional_content` trimmed.
+    /// Returns the best available attribution string per YouVersion Platform guidelines:
+    /// `copyright` trimmed, falling back to `promotional_content`, then `publisher_name`.
     #[must_use]
     pub fn attribution(&self) -> Option<&str> {
         self.copyright
@@ -59,6 +73,34 @@ impl BibleMetadata {
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
             })
+            .or_else(|| {
+                self.publisher_name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+            })
+    }
+
+    #[must_use]
+    pub fn display_title(&self) -> &str {
+        self.localized_title
+            .as_deref()
+            .or(self.title.as_deref())
+            .unwrap_or(&self.abbreviation)
+    }
+
+    /// Always returns a non-empty credit line suitable for displaying beneath Scripture.
+    #[must_use]
+    pub fn attribution_or_fallback(&self) -> String {
+        if let Some(attr) = self.attribution() {
+            attr.to_string()
+        } else {
+            format!(
+                "{} ({}) via YouVersion Platform",
+                self.display_title(),
+                self.abbreviation
+            )
+        }
     }
 }
 
@@ -73,6 +115,8 @@ pub struct PassageResponse {
 pub struct VotdResponse {
     pub day: u32,
     pub passage_id: String,
+    #[serde(default)]
+    pub image_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

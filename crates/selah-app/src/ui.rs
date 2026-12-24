@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use anyhow::Result;
+use chrono::{Datelike, Local};
 use gtk4::gdk;
 use gtk4::glib;
 use gtk4::prelude::*;
@@ -14,6 +15,7 @@ use selah_core::{
     parse_reference,
 };
 use selah_omarchy::{OmarchyTheme, spawn_live_watcher};
+use selah_youversion::{BibleSummary, YouVersionClient, load_app_key};
 
 const APP_ID: &str = "org.selah.Bible";
 
@@ -28,6 +30,10 @@ struct AppState {
     zen_mode: bool,
     sidebar_visible: bool,
     css_provider: gtk4::CssProvider,
+    render_epoch: u64,
+    active_translation_label: String,
+    yvp_catalog: Vec<BibleSummary>,
+    yvp_catalog_loaded: bool,
 }
 
 impl AppState {
@@ -105,6 +111,12 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
         );
     }
 
+    let initial_label = if prefs.active_bible_id.starts_with("yvp:") {
+        format!("YVP {} ▾", prefs.active_bible_id.trim_start_matches("yvp:"))
+    } else {
+        "BSB ▾".to_string()
+    };
+
     let state = Rc::new(RefCell::new(AppState {
         bible,
         study,
@@ -116,6 +128,10 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
         zen_mode: false,
         sidebar_visible: true,
         css_provider,
+        render_epoch: 0,
+        active_translation_label: initial_label.clone(),
+        yvp_catalog: Vec::new(),
+        yvp_catalog_loaded: false,
     }));
     state.borrow().apply_css();
 
@@ -164,9 +180,18 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
     let spacer_right = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     spacer_right.set_hexpand(true);
 
-    let translation_label = gtk4::Label::new(Some("BSB"));
-    translation_label.add_css_class("selah-pill");
-    translation_label.set_tooltip_text(Some("Active Translation (Offline Public-Domain BSB)"));
+    let votd_btn = gtk4::Button::with_label("VOTD");
+    votd_btn.add_css_class("flat");
+    votd_btn.set_tooltip_text(Some("Verse of the Day (YouVersion)"));
+
+    let translation_btn = gtk4::MenuButton::builder()
+        .label(&initial_label)
+        .tooltip_text("Switch Translation or Language (Offline BSB + YouVersion)")
+        .build();
+    translation_btn.add_css_class("selah-pill");
+
+    let translation_popover = gtk4::Popover::new();
+    translation_btn.set_popover(Some(&translation_popover));
 
     let font_down_btn = gtk4::Button::with_label("A-");
     font_down_btn.add_css_class("flat");
@@ -200,7 +225,8 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
     topbar.append(&spacer_left);
     topbar.append(&search_entry);
     topbar.append(&spacer_right);
-    topbar.append(&translation_label);
+    topbar.append(&votd_btn);
+    topbar.append(&translation_btn);
     topbar.append(&font_down_btn);
     topbar.append(&font_up_btn);
     topbar.append(&layout_btn);
@@ -297,43 +323,51 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
     root_box.append(&body_box);
     window.set_content(Some(&root_box));
 
-    // Shared render helper
+    // Shared render helper (supports both instant Offline BSB and live YouVersion translations)
     let render_chapter: Rc<dyn Fn()> = {
         let state = Rc::clone(&state);
         let reading_container = reading_container.clone();
         let jump_btn = jump_btn.clone();
+        let translation_btn = translation_btn.clone();
         let reading_scroll = reading_scroll.clone();
         let window = window.clone();
 
         Rc::new(move || {
             clear_box(&reading_container);
 
-            let (passage, highlights, paragraph_mode, book_name, chapter, total_chapters, theme) = {
+            let (
+                epoch,
+                active_bible_id,
+                book_usfm,
+                book_name,
+                chapter,
+                total_chapters,
+                paragraph_mode,
+                theme,
+                active_label,
+            ) = {
                 let mut st = state.borrow_mut();
+                st.render_epoch = st.render_epoch.wrapping_add(1);
+                let epoch = st.render_epoch;
                 st.persist_prefs();
                 let Some(book) = st.current_book().cloned() else {
                     return;
                 };
-                let ch = st.current_chapter;
-                let usfm_ref = format!("{}.{}", book.usfm, ch);
-                let Ok(passage) = st.bible.passage_str(&usfm_ref) else {
-                    return;
-                };
-                let hl = st
-                    .study
-                    .chapter_highlights(&format!("{}.{}.", book.usfm, ch))
-                    .unwrap_or_default();
                 (
-                    passage,
-                    hl,
-                    st.prefs.paragraph_mode,
+                    epoch,
+                    st.prefs.active_bible_id.clone(),
+                    book.usfm,
                     book.name,
-                    ch,
+                    st.current_chapter,
                     book.chapters,
+                    st.prefs.paragraph_mode,
                     st.theme.clone(),
+                    st.active_translation_label.clone(),
                 )
             };
 
+            let usfm_ref = format!("{book_usfm}.{chapter}");
+            translation_btn.set_label(&active_label);
             jump_btn.set_label(&format!("{book_name} {chapter} ▾"));
             window.set_title(Some(&format!("{book_name} {chapter} — Selah")));
 
@@ -344,7 +378,7 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
             title_lbl.set_margin_bottom(8);
             reading_container.append(&title_lbl);
 
-            // Chapter quick-strip pills if chapter count <= 50 or nearby window
+            // Chapter quick-strip pills
             let ch_strip = gtk4::FlowBox::new();
             ch_strip.set_selection_mode(gtk4::SelectionMode::None);
             ch_strip.set_max_children_per_line(18);
@@ -372,6 +406,132 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
                 ch_strip.append(&b);
             }
             reading_container.append(&ch_strip);
+
+            // Remote YouVersion Bible translation
+            if let Some(yvp_str) = active_bible_id.strip_prefix("yvp:")
+                && let Ok(yvp_id) = yvp_str.parse::<u32>()
+            {
+                let loading = gtk4::Label::new(Some("Loading from YouVersion Platform…"));
+                loading.add_css_class("selah-muted");
+                loading.set_halign(gtk4::Align::Start);
+                reading_container.append(&loading);
+                reading_scroll.vadjustment().set_value(0.0);
+
+                let (tx, rx) =
+                    std::sync::mpsc::channel::<Result<(String, String, String), String>>();
+                let usfm_owned = usfm_ref.clone();
+                std::thread::spawn(move || {
+                    let result = (|| -> Result<(String, String, String), String> {
+                        let rt = tokio::runtime::Builder::new_current_thread()
+                            .enable_all()
+                            .build()
+                            .map_err(|e| e.to_string())?;
+                        rt.block_on(async {
+                            let key = load_app_key().await.ok_or_else(|| {
+                                "No YouVersion App Key active. Run `selah key set <KEY>` or rebuild with SELAH_YVP_APP_KEY.".to_string()
+                            })?;
+                            let client =
+                                YouVersionClient::new(key).map_err(|e| e.to_string())?;
+                            let meta = client.get_bible(yvp_id).await.map_err(|e| e.to_string())?;
+                            let passage = client
+                                .get_passage_text(yvp_id, &usfm_owned)
+                                .await
+                                .map_err(|e| e.to_string())?;
+                            let credit = meta.attribution_or_fallback();
+                            Ok((meta.abbreviation, passage.content, credit))
+                        })
+                    })();
+                    let _ = tx.send(result);
+                });
+
+                let state_poll = Rc::clone(&state);
+                let container_poll = reading_container.clone();
+                let trans_btn_poll = translation_btn.clone();
+                let scroll_poll = reading_scroll.clone();
+                let jump_poll = jump_btn.clone();
+                let win_poll = window.clone();
+                glib::timeout_add_local(std::time::Duration::from_millis(40), move || {
+                    if let Ok(result) = rx.try_recv() {
+                        if state_poll.borrow().render_epoch != epoch {
+                            return glib::ControlFlow::Break;
+                        }
+                        if let Some(last) = container_poll.last_child() {
+                            container_poll.remove(&last);
+                        }
+                        match result {
+                            Ok((abbrev, content, credit)) => {
+                                let label = format!("{abbrev} ▾");
+                                state_poll.borrow_mut().active_translation_label = label.clone();
+                                trans_btn_poll.set_label(&label);
+
+                                let body = gtk4::Label::new(Some(content.trim()));
+                                body.add_css_class("selah-scripture");
+                                body.set_wrap(true);
+                                body.set_selectable(true);
+                                body.set_halign(gtk4::Align::Start);
+                                body.set_xalign(0.0);
+                                container_poll.append(&body);
+
+                                let attr = gtk4::Label::new(Some(&credit));
+                                attr.add_css_class("selah-muted");
+                                attr.set_wrap(true);
+                                attr.set_halign(gtk4::Align::Start);
+                                attr.set_margin_top(28);
+                                container_poll.append(&attr);
+                            }
+                            Err(err_msg) => {
+                                let err_lbl = gtk4::Label::new(Some(&format!(
+                                    "Could not load YouVersion passage: {err_msg}"
+                                )));
+                                err_lbl.add_css_class("selah-muted");
+                                err_lbl.set_wrap(true);
+                                err_lbl.set_halign(gtk4::Align::Start);
+                                container_poll.append(&err_lbl);
+
+                                let fallback_btn =
+                                    gtk4::Button::with_label("Switch to Offline BSB");
+                                fallback_btn.add_css_class("selah-accent-btn");
+                                fallback_btn.set_halign(gtk4::Align::Start);
+                                fallback_btn.set_margin_top(12);
+                                let st_f = Rc::clone(&state_poll);
+                                let c_f = container_poll.clone();
+                                let t_f = trans_btn_poll.clone();
+                                let s_f = scroll_poll.clone();
+                                let j_f = jump_poll.clone();
+                                let w_f = win_poll.clone();
+                                fallback_btn.connect_clicked(move |_| {
+                                    {
+                                        let mut st = st_f.borrow_mut();
+                                        st.prefs.active_bible_id = "local:BSB".to_string();
+                                        st.active_translation_label = "BSB ▾".to_string();
+                                        st.persist_prefs();
+                                    }
+                                    t_f.set_label("BSB ▾");
+                                    render_chapter_once(&st_f, &c_f, &j_f, &s_f, &w_f);
+                                });
+                                container_poll.append(&fallback_btn);
+                            }
+                        }
+                        glib::ControlFlow::Break
+                    } else {
+                        glib::ControlFlow::Continue
+                    }
+                });
+                return;
+            }
+
+            // Default: instant offline BSB from bundled SQLite
+            let (passage, highlights) = {
+                let st = state.borrow();
+                let Ok(passage) = st.bible.passage_str(&usfm_ref) else {
+                    return;
+                };
+                let hl = st
+                    .study
+                    .chapter_highlights(&format!("{book_usfm}.{chapter}."))
+                    .unwrap_or_default();
+                (passage, hl)
+            };
 
             // Render verses
             render_verses_into(
@@ -506,6 +666,200 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
         help_btn.connect_clicked(move |_| {
             show_shortcuts_dialog(&window);
         });
+    }
+
+    // Wire Verse of the Day button (YouVersion API with offline BSB fallback)
+    {
+        let state = Rc::clone(&state);
+        let window = window.clone();
+        let render = Rc::clone(&render_chapter);
+        votd_btn.connect_clicked(move |_| {
+            show_votd_dialog(&state, &window, &render);
+        });
+    }
+
+    // Wire searchable YouVersion Translation & Language Picker popover
+    {
+        let pop_box = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+        pop_box.set_margin_start(10);
+        pop_box.set_margin_end(10);
+        pop_box.set_margin_top(10);
+        pop_box.set_margin_bottom(10);
+        pop_box.set_width_request(340);
+
+        let filter_entry = gtk4::SearchEntry::new();
+        filter_entry.set_placeholder_text(Some("Filter by language or translation…"));
+        pop_box.append(&filter_entry);
+
+        let offline_btn = gtk4::Button::with_label("BSB — Berean Standard Bible (Offline)");
+        offline_btn.add_css_class("selah-accent-btn");
+        {
+            let state_o = Rc::clone(&state);
+            let render_o = Rc::clone(&render_chapter);
+            let pop_o = translation_popover.clone();
+            let btn_o = translation_btn.clone();
+            offline_btn.connect_clicked(move |_| {
+                {
+                    let mut st = state_o.borrow_mut();
+                    st.prefs.active_bible_id = "local:BSB".to_string();
+                    st.active_translation_label = "BSB ▾".to_string();
+                    st.persist_prefs();
+                }
+                btn_o.set_label("BSB ▾");
+                pop_o.popdown();
+                render_o();
+            });
+        }
+        pop_box.append(&offline_btn);
+
+        let status_lbl = gtk4::Label::new(Some("Open to load YouVersion catalog…"));
+        status_lbl.add_css_class("selah-muted");
+        status_lbl.set_halign(gtk4::Align::Start);
+        status_lbl.set_wrap(true);
+        pop_box.append(&status_lbl);
+
+        let list_scroll = gtk4::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .min_content_height(260)
+            .max_content_height(360)
+            .build();
+        let list_box = gtk4::Box::new(gtk4::Orientation::Vertical, 2);
+        list_scroll.set_child(Some(&list_box));
+        pop_box.append(&list_scroll);
+
+        translation_popover.set_child(Some(&pop_box));
+
+        let populate_list: Rc<dyn Fn(&str)> = {
+            let state_p = Rc::clone(&state);
+            let list_box = list_box.clone();
+            let pop_p = translation_popover.clone();
+            let btn_p = translation_btn.clone();
+            let render_p = Rc::clone(&render_chapter);
+            let status_p = status_lbl.clone();
+
+            Rc::new(move |filter: &str| {
+                clear_box(&list_box);
+                let q = filter.trim().to_ascii_lowercase();
+                let catalog = state_p.borrow().yvp_catalog.clone();
+                let mut shown = 0usize;
+                for b in catalog {
+                    let title = b.display_title().to_string();
+                    let abbrev = b.display_abbrev().to_string();
+                    let lang = b.lang().to_string();
+                    if !q.is_empty()
+                        && !title.to_ascii_lowercase().contains(&q)
+                        && !abbrev.to_ascii_lowercase().contains(&q)
+                        && !lang.to_ascii_lowercase().contains(&q)
+                    {
+                        continue;
+                    }
+                    let row_btn = gtk4::Button::with_label(&format!("{abbrev} ({lang}) — {title}"));
+                    row_btn.add_css_class("flat");
+                    if let Some(child) = row_btn
+                        .child()
+                        .and_then(|c| c.downcast::<gtk4::Label>().ok())
+                    {
+                        child.set_halign(gtk4::Align::Start);
+                        child.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+                    }
+                    let st_r = Rc::clone(&state_p);
+                    let pop_r = pop_p.clone();
+                    let btn_r = btn_p.clone();
+                    let rend_r = Rc::clone(&render_p);
+                    let id = b.id;
+                    let lbl = format!("{abbrev} ▾");
+                    row_btn.connect_clicked(move |_| {
+                        {
+                            let mut st = st_r.borrow_mut();
+                            st.prefs.active_bible_id = format!("yvp:{id}");
+                            st.active_translation_label = lbl.clone();
+                            st.persist_prefs();
+                        }
+                        btn_r.set_label(&lbl);
+                        pop_r.popdown();
+                        rend_r();
+                    });
+                    list_box.append(&row_btn);
+                    shown += 1;
+                    if shown >= 120 {
+                        break;
+                    }
+                }
+                if state_p.borrow().yvp_catalog_loaded {
+                    let total = state_p.borrow().yvp_catalog.len();
+                    status_p.set_text(&format!(
+                        "Showing {shown} of {total} YouVersion translations"
+                    ));
+                }
+            })
+        };
+
+        {
+            let populate_f = Rc::clone(&populate_list);
+            filter_entry.connect_search_changed(move |entry| {
+                populate_f(&entry.text());
+            });
+        }
+
+        {
+            let state_show = Rc::clone(&state);
+            let status_show = status_lbl.clone();
+            let filter_show = filter_entry.clone();
+            let populate_show = Rc::clone(&populate_list);
+
+            translation_popover.connect_show(move |_| {
+                if state_show.borrow().yvp_catalog_loaded {
+                    populate_show(&filter_show.text());
+                    return;
+                }
+                status_show.set_text("Loading YouVersion catalog across all languages…");
+                let (tx, rx) = std::sync::mpsc::channel::<Result<Vec<BibleSummary>, String>>();
+                std::thread::spawn(move || {
+                    let res = (|| -> Result<Vec<BibleSummary>, String> {
+                        let rt = tokio::runtime::Builder::new_current_thread()
+                            .enable_all()
+                            .build()
+                            .map_err(|e| e.to_string())?;
+                        rt.block_on(async {
+                            let key = load_app_key().await.ok_or_else(|| {
+                                "No YouVersion App Key active. Offline BSB is ready.".to_string()
+                            })?;
+                            let client = YouVersionClient::new(key).map_err(|e| e.to_string())?;
+                            client
+                                .list_all_bibles(false)
+                                .await
+                                .map_err(|e| e.to_string())
+                        })
+                    })();
+                    let _ = tx.send(res);
+                });
+
+                let st_poll = Rc::clone(&state_show);
+                let status_poll = status_show.clone();
+                let filter_poll = filter_show.clone();
+                let pop_poll = Rc::clone(&populate_show);
+                glib::timeout_add_local(std::time::Duration::from_millis(50), move || {
+                    if let Ok(res) = rx.try_recv() {
+                        match res {
+                            Ok(items) => {
+                                {
+                                    let mut st = st_poll.borrow_mut();
+                                    st.yvp_catalog = items;
+                                    st.yvp_catalog_loaded = true;
+                                }
+                                pop_poll(&filter_poll.text());
+                            }
+                            Err(e) => {
+                                status_poll.set_text(&format!("YouVersion unavailable: {e}"));
+                            }
+                        }
+                        glib::ControlFlow::Break
+                    } else {
+                        glib::ControlFlow::Continue
+                    }
+                });
+            });
+        }
     }
 
     // Wire Jump button -> focus search entry
@@ -1002,6 +1356,117 @@ fn clear_box(b: &gtk4::Box) {
     while let Some(child) = b.first_child() {
         b.remove(&child);
     }
+}
+
+type VotdPayload = (String, String, Option<(String, u16)>);
+
+fn show_votd_dialog(
+    state: &Rc<RefCell<AppState>>,
+    parent: &adw::ApplicationWindow,
+    render: &Rc<dyn Fn()>,
+) {
+    let dialog = adw::AlertDialog::builder()
+        .heading("Verse of the Day")
+        .body("Loading today's Scripture…")
+        .build();
+    dialog.add_response("close", "Close");
+    dialog.add_response("open", "Open Chapter");
+    dialog.set_response_appearance("open", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("close"));
+    dialog.present(Some(parent));
+
+    let offline_fallback = state.borrow().bible.offline_votd().ok();
+    let (tx, rx) = std::sync::mpsc::channel::<VotdPayload>();
+
+    std::thread::spawn(move || {
+        let live = (|| -> Option<VotdPayload> {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .ok()?;
+            rt.block_on(async {
+                let key = load_app_key().await?;
+                let client = YouVersionClient::new(key).ok()?;
+                let yv = client.get_votd(Local::now().ordinal()).await.ok()?;
+                let bible = OfflineBible::open_default().ok()?;
+                let passage = bible.passage_str(&yv.passage_id).ok()?;
+                let text = passage
+                    .verses
+                    .iter()
+                    .map(|v| format!("{} {}", v.verse, v.text))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let body = format!("{text}\n\n— {}", passage.copyright);
+                let parsed = parse_reference(&yv.passage_id)
+                    .ok()
+                    .map(|p| (p.book_usfm, p.chapter));
+                Some((
+                    format!(
+                        "Verse of the Day — {} ({})",
+                        passage.reference, passage.translation
+                    ),
+                    body,
+                    parsed,
+                ))
+            })
+        })();
+
+        if let Some(res) = live {
+            let _ = tx.send(res);
+        } else if let Some(entry) = offline_fallback {
+            let text = entry
+                .passage
+                .verses
+                .iter()
+                .map(|v| format!("{} {}", v.verse, v.text))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let body = format!("{text}\n\n— {}", entry.passage.copyright);
+            let parsed = parse_reference(&entry.passage_usfm)
+                .ok()
+                .map(|p| (p.book_usfm, p.chapter));
+            let _ = tx.send((
+                format!(
+                    "Verse of the Day — {} ({})",
+                    entry.passage.reference, entry.passage.translation
+                ),
+                body,
+                parsed,
+            ));
+        } else {
+            let _ = tx.send((
+                "Verse of the Day".to_string(),
+                "Could not load today's Verse of the Day.".to_string(),
+                None,
+            ));
+        }
+    });
+
+    let state_resp = Rc::clone(state);
+    let render_resp = Rc::clone(render);
+    let target_ref: Rc<RefCell<Option<(String, u16)>>> = Rc::new(RefCell::new(None));
+    let target_poll = Rc::clone(&target_ref);
+    let dialog_poll = dialog.clone();
+
+    glib::timeout_add_local(std::time::Duration::from_millis(40), move || {
+        if let Ok((heading, body, parsed)) = rx.try_recv() {
+            dialog_poll.set_heading(Some(&heading));
+            dialog_poll.set_body(&body);
+            *target_poll.borrow_mut() = parsed;
+            glib::ControlFlow::Break
+        } else {
+            glib::ControlFlow::Continue
+        }
+    });
+
+    dialog.connect_response(None, move |_, response| {
+        if response == "open"
+            && let Some((usfm, ch)) = target_ref.borrow().clone()
+            && jump_to_ref(&state_resp, &usfm, ch)
+        {
+            render_resp();
+        }
+    });
 }
 
 fn show_shortcuts_dialog(parent: &adw::ApplicationWindow) {

@@ -8,7 +8,7 @@ use thiserror::Error;
 
 use crate::cache::HttpTtlCache;
 use crate::types::{
-    BibleMetadata, BiblesPage, PassageResponse, SearchVersesResponse, VotdResponse,
+    BibleMetadata, BibleSummary, BiblesPage, PassageResponse, SearchVersesResponse, VotdResponse,
 };
 
 pub const DEFAULT_BASE_URL: &str = "https://api.youversion.com";
@@ -23,8 +23,6 @@ pub enum YouVersionError {
     RateLimited { retry_after_secs: Option<u64> },
     #[error("passage or resource not found (HTTP 404): {0}")]
     NotFound(String),
-    #[error("Bible version {0} is missing required copyright/promotional attribution")]
-    MissingAttribution(u32),
     #[error("YouVersion API returned HTTP {status}: {body}")]
     HttpStatus { status: u16, body: String },
     #[error("network request failed: {0}")]
@@ -86,11 +84,22 @@ impl YouVersionClient {
         Self::with_base_url_and_cache(base_url, app_key, Some(HttpTtlCache::new(cache_dir)))
     }
 
-    /// Lists available Bible versions for the given language ranges (e.g. `&["en"]`).
+    /// Lists available Bible versions for the given language ranges (e.g. `&["en"]` or `&["*"]`).
     pub async fn list_bibles(
         &self,
         language_ranges: &[&str],
         page_token: Option<&str>,
+    ) -> Result<BiblesPage, YouVersionError> {
+        self.list_bibles_with_options(language_ranges, page_token, false)
+            .await
+    }
+
+    /// Lists Bible versions with optional `all_available=true` discovery flag.
+    pub async fn list_bibles_with_options(
+        &self,
+        language_ranges: &[&str],
+        page_token: Option<&str>,
+        all_available: bool,
     ) -> Result<BiblesPage, YouVersionError> {
         let langs = if language_ranges.is_empty() {
             vec!["en"]
@@ -102,6 +111,9 @@ impl YouVersionClient {
             .map(|l| format!("language_ranges[]={}", urlencoding::encode(l)))
             .collect::<Vec<_>>()
             .join("&");
+        if all_available {
+            query.push_str("&all_available=true");
+        }
         if let Some(tok) = page_token {
             query.push_str("&page_token=");
             query.push_str(&urlencoding::encode(tok));
@@ -110,14 +122,34 @@ impl YouVersionClient {
         self.get_json(&url).await
     }
 
-    /// Fetches metadata for a specific Bible version (including `copyright` / `promotional_content`).
+    /// Fetches all available Bibles across every language in one compact request using
+    /// `page_size=*` and minimal fields (`id`, `abbreviation`, `localized_title`, `language_tag`).
+    pub async fn list_all_bibles(
+        &self,
+        all_available: bool,
+    ) -> Result<Vec<BibleSummary>, YouVersionError> {
+        let mut url = format!(
+            "{}/v1/bibles?language_ranges%5B%5D=*&fields%5B%5D=id&fields%5B%5D=abbreviation&fields%5B%5D=localized_title&fields%5B%5D=language_tag&page_size=*",
+            self.base_url
+        );
+        if all_available {
+            url.push_str("&all_available=true");
+        }
+        let mut page: BiblesPage = self.get_json(&url).await?;
+        let mut items = std::mem::take(&mut page.data);
+        items.sort_by(|a, b| {
+            a.lang()
+                .cmp(b.lang())
+                .then_with(|| a.abbreviation.cmp(&b.abbreviation))
+        });
+        Ok(items)
+    }
+
+    /// Fetches metadata for a specific Bible version (including `copyright`, `promotional_content`,
+    /// and `publisher_name`). Does not error when publisher metadata is null for public-domain works.
     pub async fn get_bible(&self, bible_id: u32) -> Result<BibleMetadata, YouVersionError> {
         let url = format!("{}/v1/bibles/{bible_id}", self.base_url);
-        let meta: BibleMetadata = self.get_json(&url).await?;
-        if meta.attribution().is_none() {
-            return Err(YouVersionError::MissingAttribution(bible_id));
-        }
-        Ok(meta)
+        self.get_json(&url).await
     }
 
     /// Fetches a Scripture passage in plain text format (`format=text`).
@@ -234,7 +266,9 @@ mod tests {
                         "id": 3034,
                         "abbreviation": "BSB",
                         "title": "Berean Standard Bible",
-                        "copyright": "Public Domain",
+                        "copyright": null,
+                        "promotional_content": null,
+                        "publisher_name": "BSB Publishing, LLC",
                         "books": ["GEN", "JHN"]
                     })),
             )
@@ -268,7 +302,7 @@ mod tests {
 
         let meta = client.get_bible(3034).await.expect("meta");
         assert_eq!(meta.abbreviation, "BSB");
-        assert_eq!(meta.attribution(), Some("Public Domain"));
+        assert_eq!(meta.attribution(), Some("BSB Publishing, LLC"));
 
         // Second call must hit TTL cache (mock expects exactly 1 HTTP hit).
         let meta_cached = client.get_bible(3034).await.expect("cached meta");
@@ -282,6 +316,30 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn lists_all_bibles_sorted_by_language() {
+        let server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path("/v1/bibles"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": [
+                    { "id": 111, "abbreviation": "NIV", "localized_title": "New International Version", "language_tag": "en" },
+                    { "id": 99, "abbreviation": "AMH", "localized_title": "Amharic Bible", "language_tag": "am" }
+                ],
+                "next_page_token": null
+            })))
+            .mount(&server)
+            .await;
+
+        let client =
+            YouVersionClient::with_base_url_and_cache(server.uri(), "test-key", None).expect("cli");
+        let list = client.list_all_bibles(false).await.expect("list all");
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].lang(), "am");
+        assert_eq!(list[1].lang(), "en");
+    }
+
+    #[tokio::test]
     async fn handles_rate_limit_and_votd() {
         let server = MockServer::start().await;
 
@@ -289,7 +347,8 @@ mod tests {
             .and(path("/v1/verse-of-the-days/42"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "day": 42,
-                "passage_id": "PSA.23.1"
+                "passage_id": "PSA.23.1",
+                "image_id": null
             })))
             .mount(&server)
             .await;

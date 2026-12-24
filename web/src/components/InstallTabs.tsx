@@ -18,12 +18,12 @@ const TABS: InstallTab[] = [
     id: "source",
     label: "Build on Omarchy",
     lines: [
-      "git clone https://github.com/natnael-eyuel-dev/selah",
+      "git clone https://github.com/natitam1/selah",
       "cd selah",
       "./scripts/install-local.sh",
     ],
     copyText:
-      "git clone https://github.com/natnael-eyuel-dev/selah && cd selah && ./scripts/install-local.sh",
+      "git clone https://github.com/natitam1/selah && cd selah && ./scripts/install-local.sh",
     note: "Builds the native Rust + GTK4 release binary and installs desktop assets",
   },
   {
@@ -38,13 +38,13 @@ const TABS: InstallTab[] = [
   },
   {
     id: "yvp",
-    label: "Connect YouVersion",
+    label: "YouVersion Translations",
     lines: [
-      "selah key set YOUR_YVP_APP_KEY",
-      'selah passage "PSA.23" --yvp-id 3034',
+      "selah translations --lang en",
+      'selah passage "PSA.23" --yvp-id 12',
     ],
-    copyText: 'selah key set YOUR_YVP_APP_KEY && selah passage "PSA.23" --yvp-id 3034',
-    note: "Stored in Linux Secret Service (oo7). Get a free App Key at ",
+    copyText: 'selah translations --lang en && selah passage "PSA.23" --yvp-id 12',
+    note: "Built-in YouVersion Platform API v1 access with zero setup. Credits ",
     noteHref: "https://platform.youversion.com",
     noteLinkText: "platform.youversion.com",
   },
