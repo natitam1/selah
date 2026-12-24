@@ -18,7 +18,7 @@ const TABS = [
   {
     id: "yvp",
     label: "Connect YouVersion",
-    command: "selah key set YOUR_YVP_APP_KEY && selah passage \"PSA.23\" --yvp-id 3034",
+    command: 'selah key set YOUR_YVP_APP_KEY && selah passage "PSA.23" --yvp-id 3034',
   },
 ];
 
@@ -34,14 +34,14 @@ export function InstallTabs() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard may be unavailable in non-secure contexts
+      // Clipboard may be unavailable in restricted contexts
     }
   };
 
   return (
-    <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-black/10 bg-[#141622] text-white shadow-xl">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
-        <div className="flex items-center gap-1.5">
+    <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-black/10 bg-[#121520] text-white shadow-[0_20px_50px_-20px_rgba(17,19,27,0.35)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -50,10 +50,10 @@ export function InstallTabs() {
                 setActive(tab.id);
                 setCopied(false);
               }}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ${
                 active === tab.id
-                  ? "bg-[#3646FF] text-white"
-                  : "text-white/65 hover:text-white"
+                  ? "bg-[#3142FF] text-white"
+                  : "text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
               {tab.label}
@@ -63,24 +63,24 @@ export function InstallTabs() {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-white/90 transition hover:bg-white/20"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-white/20"
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
+              <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2} />
               Copied
             </>
           ) : (
             <>
-              <Copy className="h-3.5 w-3.5" />
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
               Copy
             </>
           )}
         </button>
       </div>
-      <div className="flex items-center gap-3 overflow-x-auto px-5 py-4 font-mono text-xs text-white/90 sm:text-sm">
-        <Terminal className="h-4 w-4 shrink-0 text-[#7AA2F7]" />
-        <code className="whitespace-nowrap">{current.command}</code>
+      <div className="flex items-start gap-3 px-5 py-4 text-left font-mono text-[12px] leading-relaxed text-white/90 sm:text-[13px]">
+        <Terminal className="mt-0.5 h-4 w-4 shrink-0 text-[#8FA2FF]" strokeWidth={1.75} />
+        <code className="break-words">{current.command}</code>
       </div>
     </div>
   );

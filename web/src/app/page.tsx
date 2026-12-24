@@ -1,335 +1,328 @@
-import {
-  ArrowRight,
-  Cpu,
-  Github,
-  Globe,
-  Keyboard,
-  Lock,
-  Palette,
-  Terminal,
-  Zap,
-} from "lucide-react";
+import { Github, Search, Terminal, KeyRound, Palette } from "lucide-react";
 import { SelahAppShowcase } from "@/components/SelahAppShowcase";
+import { IllustrationStack } from "@/components/IllustrationStack";
 import { InstallTabs } from "@/components/InstallTabs";
 import { SelahLogo } from "@/components/SelahLogo";
 
 const SHORTCUTS = [
-  { key: "Ctrl + K", desc: "Jump to any book, chapter, or verse" },
-  { key: "/", desc: "Sub-2ms offline FTS5 full-text search" },
-  { key: "[  /  ]", desc: "Step to previous or next chapter" },
-  { key: "j  /  k", desc: "Vim-style smooth reading scroll" },
-  { key: "z", desc: "Distraction-free Zen reading mode" },
-  { key: "Ctrl + B", desc: "Toggle 66-book navigation sidebar" },
-  { key: "Ctrl + / -", desc: "Scale serif typography live" },
-  { key: "?", desc: "Open keyboard shortcuts overlay" },
+  { key: "Ctrl + K", label: "Jump to passage" },
+  { key: "/", label: "Full-text search" },
+  { key: "[  /  ]", label: "Previous or next chapter" },
+  { key: "j  /  k", label: "Scroll down or up" },
+  { key: "z", label: "Zen focus mode" },
+  { key: "Ctrl + B", label: "Toggle book sidebar" },
+  { key: "Ctrl + / -", label: "Scale reading text" },
+  { key: "?", label: "Shortcuts reference" },
 ];
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-white text-[#161822]">
-      {/* Outer white gallery frame matching the Arc landing page */}
-      <div className="mx-auto max-w-[1380px] px-3 pt-3 sm:px-6 sm:pt-5">
-        {/* Cobalt Blue Textured Hero Card */}
-        <section className="cobalt-grain relative overflow-hidden rounded-t-[26px] rounded-b-[26px] pb-16 text-white shadow-[0_24px_60px_-20px_rgba(54,70,255,0.45)] sm:pb-24">
-          {/* Top Navigation Bar */}
-          <header className="mx-auto flex max-w-[1160px] items-center justify-between px-6 py-5 sm:px-10">
-            <div className="flex items-center gap-7">
-              <a
-                href="#"
-                className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-white"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-white/40">
-                  <SelahLogo className="h-5 w-5" />
-                </span>
-                <span>Selah</span>
-              </a>
+    <div className="min-h-screen w-full overflow-x-hidden bg-white text-[#11131b]">
+      {/* Full-bleed creative Cobalt Hero (zero white left/right borders, minimal logo navbar, no quotes, rounded-full CTAs) */}
+      <section className="hero-cobalt relative w-full pb-16 text-white sm:pb-24">
+        <header className="mx-auto flex w-full max-w-[1180px] items-center justify-between px-6 py-5 sm:px-10">
+          <a
+            href="#"
+            className="inline-flex items-center gap-2.5 text-sm font-medium tracking-tight text-white"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm">
+              <SelahLogo className="h-5 w-5" />
+            </span>
+            <span>Selah</span>
+          </a>
 
-              <nav className="hidden items-center gap-6 text-xs font-medium text-white/85 md:flex">
-                <a href="#features" className="transition hover:text-white">
-                  Features
-                </a>
-                <a href="#omarchy" className="transition hover:text-white">
-                  Omarchy
-                </a>
-                <a href="#youversion" className="transition hover:text-white">
-                  YouVersion API
-                </a>
-                <a href="#shortcuts" className="transition hover:text-white">
-                  Shortcuts
-                </a>
-                <a href="#install" className="transition hover:text-white">
-                  Open Source
-                </a>
-              </nav>
-            </div>
+          <a
+            href="#install"
+            className="rounded-full bg-white px-5 py-2 text-xs font-medium text-[#1b2478] transition-colors duration-150 hover:bg-white/90"
+          >
+            Install
+          </a>
+        </header>
 
+        <div className="mx-auto mt-10 max-w-[780px] px-6 text-center sm:mt-14">
+          <h1 className="mx-auto max-w-[660px] text-[36px] font-medium leading-[1.08] tracking-[-0.03em] text-white sm:text-[54px] md:text-[60px]">
+            Selah is the Bible app Omarchy has been waiting for
+          </h1>
+
+          <p className="mx-auto mt-5 max-w-[500px] text-[15px] leading-relaxed text-white/82 sm:text-base">
+            A fast, quiet native Rust reader for Wayland with offline search,
+            live desktop themes, and YouVersion API support.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
               href="#install"
-              className="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#232B7A] shadow-sm transition hover:bg-white/92"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-[#192064] shadow-sm transition-colors duration-150 hover:bg-white/92"
             >
+              <Terminal className="h-4 w-4 text-[#3142FF]" strokeWidth={1.75} />
               Install for Omarchy
             </a>
-          </header>
 
-          {/* Centered Editorial Quote Headline */}
-          <div className="relative mx-auto mt-8 max-w-[780px] px-6 text-center sm:mt-12">
-            <h1 className="relative mx-auto max-w-[680px] text-[36px] font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-[54px] md:text-[60px]">
-              <span
-                aria-hidden="true"
-                className="mr-1 inline-block text-white/30"
-              >
-                &ldquo;
-              </span>
-              Selah is the Bible app Omarchy has been waiting for.
-              <span
-                aria-hidden="true"
-                className="ml-1 inline-block text-white/30"
-              >
-                &rdquo;
-              </span>
-            </h1>
-
-            <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.24em] text-white/80">
-              RUST NATIVE &middot; WAYLAND &middot; OPEN SOURCE
-            </p>
-
-            {/* Dual Pill CTAs + Rotated Circular Stamp Badge */}
-            <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3.5">
-              <a
-                href="#install"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-bold text-[#1B2268] shadow-md transition hover:-translate-y-0.5 hover:bg-white/95 sm:text-sm"
-              >
-                <Terminal className="h-4 w-4 text-[#3646FF]" />
-                Install for Omarchy
-              </a>
-
-              <a
-                href="https://github.com/natnael-eyuel-dev/selah"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#2430C9] px-5 py-3 text-xs font-bold text-white ring-1 ring-white/20 shadow-md transition hover:-translate-y-0.5 hover:bg-[#1E29B5] sm:text-sm"
-              >
-                <Github className="h-4 w-4" />
-                View Source on GitHub
-              </a>
-
-              {/* Tilted circular dashed stamp badge mirroring the Arc screenshot */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none hidden rotate-[12deg] flex-col items-center justify-center rounded-full border border-dashed border-white/55 px-3 py-3 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-white/85 md:absolute md:-right-4 md:-top-8 md:flex md:h-24 md:w-24 lg:right-4"
-              >
-                <span>NOW AVAILABLE</span>
-                <SelahLogo className="my-1 h-4 w-4 text-white/90" variant="stamp" />
-                <span>ON OMARCHY</span>
-              </div>
-            </div>
+            <a
+              href="https://github.com/natnael-eyuel-dev/selah"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-[#1e2ab8] px-6 py-3 text-sm font-medium text-white ring-1 ring-white/20 transition-colors duration-150 hover:bg-[#17229e]"
+            >
+              <Github className="h-4 w-4" strokeWidth={1.75} />
+              GitHub
+            </a>
           </div>
-
-          {/* Interactive Framed Desktop App Showcase */}
-          <div className="mt-12 sm:mt-16">
-            <SelahAppShowcase />
-          </div>
-        </section>
-      </div>
-
-      {/* Below-the-fold Editorial Sections */}
-      <section
-        id="features"
-        className="mx-auto max-w-[1120px] px-6 py-20 sm:py-28"
-      >
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3646FF]">
-            Engineered Without Compromise
-          </p>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#161822] sm:text-4xl">
-            Quiet on the surface. Pure Rust underneath.
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-[#525866]">
-            No Electron. No Chromium RAM tax. No social feeds or forced logins.
-            Selah opens straight into Scripture in milliseconds and speaks
-            Wayland natively.
-          </p>
         </div>
 
-        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            {
-              icon: Zap,
-              title: "Sub-2ms Offline FTS5 Search",
-              desc: "Ships with the complete 66-book public-domain Berean Standard Bible (BSB) indexed in SQLite FTS5. Search all 31,086 verses instantly with zero internet.",
-            },
-            {
-              icon: Palette,
-              title: "Live Omarchy Theme & Rounding",
-              desc: "Watches ~/.local/state/omarchy/current/theme/colors.toml and Hyprland's socket2 event stream. Switch Omarchy themes and watch Selah re-skin live.",
-            },
-            {
-              icon: Globe,
-              title: "Official YouVersion Platform API",
-              desc: "Connect your free YouVersion App Key to browse licensed translations, fetch Verse of the Day, and respect publisher Cache-Control rules cleanly.",
-            },
-            {
-              icon: Lock,
-              title: "Zero Unsafe Rust & OS Keyring",
-              desc: "Compiled with #![forbid(unsafe_code)], strict rustls TLS, atomic SQLite WAL study storage, and Linux Secret Service (oo7) key storage.",
-            },
-            {
-              icon: Terminal,
-              title: "Headless CLI & Agent Ready",
-              desc: "Query passages, FTS5 search, or Verse of the Day directly from your terminal or AI agents with --json output and zero display needed.",
-            },
-            {
-              icon: Cpu,
-              title: "Native GTK4 + Pango Typography",
-              desc: "Crisp serif rendering with Literata, superscript verse numbers, paragraph or verse-per-line modes, RTL support, and native Wayland text selection.",
-            },
-          ].map(({ icon: Icon, title, desc }) => (
-            <div
-              key={title}
-              className="rounded-2xl border border-black/8 bg-[#FAF6F0]/65 p-6 transition hover:border-[#3646FF]/35 hover:bg-white hover:shadow-lg"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3646FF]/10 text-[#3646FF]">
-                <Icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-base font-bold text-[#161822]">
-                {title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#525866]">
-                {desc}
-              </p>
-            </div>
-          ))}
+        <div className="mt-12 sm:mt-16">
+          <SelahAppShowcase />
         </div>
       </section>
 
-      {/* Omarchy + YouVersion Deep Split */}
-      <section
-        id="omarchy"
-        className="border-y border-black/8 bg-[#FAF6F0] py-20 sm:py-24"
-      >
-        <div className="mx-auto grid max-w-[1120px] gap-10 px-6 lg:grid-cols-2 lg:items-center">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#3646FF]">
-              First-Class Omarchy Citizen
-            </p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#161822]">
-              Built for Hyprland, keyboards, and calm focus.
+      {/* BibleProject-inspired calm illustration stack section */}
+      <section className="w-full bg-[#f5f7fb] py-20 sm:py-28">
+        <div className="mx-auto max-w-[1040px] px-6 text-center">
+          <h2 className="text-[30px] font-medium tracking-[-0.025em] text-[#11131b] sm:text-[42px]">
+            A quiet place for daily Scripture
+          </h2>
+          <p className="mx-auto mt-3 max-w-[500px] text-base leading-relaxed text-[#525866]">
+            Hover over the stack to explore. No feeds, no streaks, and no
+            Chromium memory overhead.
+          </p>
+
+          <div className="mt-10">
+            <IllustrationStack />
+          </div>
+        </div>
+      </section>
+
+      {/* OpenAI Codex-inspired alternating visual feature rows */}
+      <section className="mx-auto w-full max-w-[1140px] space-y-24 px-6 py-24 sm:space-y-32 sm:py-32">
+        {/* Row 1: Text Left, Soft Periwinkle Search Card Right */}
+        <div className="grid items-center gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+          <div className="max-w-[380px]">
+            <h2 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[#11131b] sm:text-[34px]">
+              Find any verse before you finish typing
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-[#525866]">
-              Selah follows Omarchy&apos;s exact desktop conventions: event-driven
-              theme watching (never polling), sharp corners when Hyprland{" "}
-              <code className="rounded bg-black/5 px-1.5 py-0.5 font-mono text-xs">
-                decoration:rounding
-              </code>{" "}
-              is 0, live font scaling from{" "}
-              <code className="rounded bg-black/5 px-1.5 py-0.5 font-mono text-xs">
-                shell.toml
-              </code>
-              , and instant launch from{" "}
-              <code className="rounded bg-black/5 px-1.5 py-0.5 font-mono text-xs">
-                Super + Space
-              </code>
-              .
+            <p className="mt-4 text-[15px] leading-relaxed text-[#525866]">
+              Selah bundles the complete 66-book public-domain Berean Standard
+              Bible indexed in SQLite FTS5. All 31,086 verses stay searchable
+              offline in under 2 milliseconds.
             </p>
           </div>
 
-          <div
-            id="youversion"
-            className="rounded-2xl border border-black/10 bg-white p-7 shadow-sm"
-          >
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#3646FF]">
-              <Globe className="h-4 w-4" />
-              YouVersion Platform API v1
+          <div className="codex-frame overflow-hidden rounded-[22px] p-6 sm:p-10">
+            <div className="relative mx-auto max-w-[480px]">
+              <div className="rounded-2xl bg-white/75 p-5 shadow-sm ring-1 ring-white/60 backdrop-blur-sm">
+                <div className="flex items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-sm text-[#11131b] shadow-xs">
+                  <Search className="h-4 w-4 text-[#727988]" strokeWidth={1.75} />
+                  <span>shepherd</span>
+                </div>
+                <div className="mt-4 space-y-2.5 opacity-60">
+                  <div className="h-2.5 w-3/4 rounded-full bg-[#11131b]/10" />
+                  <div className="h-2.5 w-5/6 rounded-full bg-[#11131b]/10" />
+                  <div className="h-2.5 w-2/3 rounded-full bg-[#11131b]/10" />
+                </div>
+              </div>
+
+              <div className="codex-float relative -mt-12 ml-auto w-[92%] rounded-2xl bg-white p-5 shadow-[0_24px_50px_-16px_rgba(30,42,184,0.28)] ring-1 ring-black/6 transition-transform duration-200 hover:-translate-y-1">
+                <div className="flex items-center justify-between text-xs text-[#727988]">
+                  <span className="font-medium text-[#11131b]">31,086 verses indexed</span>
+                  <span className="font-mono tabular-nums">0.4 ms</span>
+                </div>
+                <div className="mt-3 divide-y divide-black/6 text-xs">
+                  <div className="py-2.5">
+                    <div className="font-medium text-[#11131b]">Psalm 23:1</div>
+                    <div className="mt-0.5 text-[#525866]">
+                      The LORD is my shepherd; I shall not want.
+                    </div>
+                  </div>
+                  <div className="py-2.5">
+                    <div className="font-medium text-[#11131b]">John 10:11</div>
+                    <div className="mt-0.5 text-[#525866]">
+                      I am the good shepherd. The good shepherd lays down His life for the sheep.
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <h3 className="mt-2 text-xl font-bold text-[#161822]">
-              Offline-first BSB + Live YouVersion Catalog
-            </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#525866]">
-              Works out of the box with the public-domain Berean Standard Bible.
-              When you add a free non-commercial App Key from{" "}
+          </div>
+        </div>
+
+        {/* Row 2: Visual Left, Text Right */}
+        <div className="grid items-center gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-16">
+          <div className="codex-frame-alt order-2 overflow-hidden rounded-[22px] p-6 sm:p-10 lg:order-1">
+            <div className="mx-auto max-w-[460px] rounded-2xl bg-white p-6 shadow-[0_24px_50px_-16px_rgba(30,42,184,0.25)] ring-1 ring-black/6">
+              <div className="flex items-center gap-2 text-sm font-medium text-[#11131b]">
+                <Palette className="h-4 w-4 text-[#3142FF]" strokeWidth={1.75} />
+                <span>Live desktop sync</span>
+              </div>
+              <div className="mt-4 space-y-2.5 font-mono text-xs">
+                {[
+                  { file: "colors.toml", value: "Rosé Pine Dawn", swatch: "#56949f" },
+                  { file: "socket2.sock", value: "rounding: 0px", swatch: "#3142ff" },
+                  { file: "shell.toml", value: "base-size: 10px", swatch: "#ff8b84" },
+                ].map((item) => (
+                  <div
+                    key={item.file}
+                    className="flex items-center justify-between rounded-xl bg-[#f5f7fb] px-3.5 py-2.5"
+                  >
+                    <span className="text-[#525866]">{item.file}</span>
+                    <span className="inline-flex items-center gap-2 font-sans font-medium text-[#11131b]">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: item.swatch }}
+                      />
+                      {item.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="order-1 max-w-[380px] lg:order-2">
+            <h2 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[#11131b] sm:text-[34px]">
+              Matches your Omarchy theme live
+            </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-[#525866]">
+              Selah listens for file updates and Hyprland config reloads with
+              zero polling. Switch themes, text size, or corner rounding and
+              every control adapts right away.
+            </p>
+          </div>
+        </div>
+
+        {/* Row 3: Text Left, YouVersion & Keyring Visual Right */}
+        <div className="grid items-center gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+          <div className="max-w-[380px]">
+            <h2 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[#11131b] sm:text-[34px]">
+              Offline first, YouVersion when connected
+            </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-[#525866]">
+              Read BSB with zero setup or connect a free App Key from{" "}
               <a
                 href="https://platform.youversion.com"
                 target="_blank"
                 rel="noreferrer"
-                className="font-semibold text-[#3646FF] underline underline-offset-2"
+                className="text-[#3142FF] underline underline-offset-2"
               >
                 platform.youversion.com
               </a>
-              , Selah unlocks official{" "}
-              <code className="font-mono text-xs">api.youversion.com/v1</code>{" "}
-              translations, Verse of the Day, and publisher-compliant{" "}
-              <code className="font-mono text-xs">Cache-Control</code> caching.
+              . Keys live in your Linux Secret Service keyring, never in plain
+              config files.
             </p>
-            <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-[#161822]">
-              <span>Stored securely in Linux Secret Service (oo7)</span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#3646FF]" />
+          </div>
+
+          <div className="codex-frame overflow-hidden rounded-[22px] p-6 sm:p-10">
+            <div className="mx-auto max-w-[440px] space-y-3">
+              <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/6">
+                <div>
+                  <div className="text-sm font-medium text-[#11131b]">
+                    Berean Standard Bible
+                  </div>
+                  <div className="text-xs text-[#727988]">
+                    Bundled offline SQLite FTS5
+                  </div>
+                </div>
+                <span className="rounded-full bg-[#f5f7fb] px-3 py-1 font-mono text-xs text-[#11131b]">
+                  BSB
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/6">
+                <div>
+                  <div className="text-sm font-medium text-[#11131b]">
+                    YouVersion Platform API
+                  </div>
+                  <div className="text-xs text-[#727988]">
+                    Respects Cache-Control and attribution
+                  </div>
+                </div>
+                <span className="rounded-full bg-[#3142FF]/10 px-3 py-1 font-mono text-xs text-[#3142FF]">
+                  v1
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-2xl bg-[#121520] px-4 py-3 text-xs text-white/90 shadow-sm">
+                <KeyRound className="h-4 w-4 text-[#8FA2FF]" strokeWidth={1.75} />
+                <span className="font-mono">Stored in Linux Secret Service (oo7)</span>
+              </div>
             </div>
           </div>
         </div>
-      </section>
 
-      {/* Keyboard-First Shortcuts Grid */}
-      <section
-        id="shortcuts"
-        className="mx-auto max-w-[1120px] px-6 py-20 sm:py-24"
-      >
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#3646FF]">
-              <Keyboard className="h-4 w-4" />
-              Keyboard First
+        {/* Row 4: Headless CLI Visual Left, Text Right */}
+        <div className="grid items-center gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-16">
+          <div className="codex-frame-alt order-2 overflow-hidden rounded-[22px] p-6 sm:p-10 lg:order-1">
+            <div className="mx-auto max-w-[460px] rounded-2xl bg-[#121520] p-5 font-mono text-xs leading-relaxed text-white/88 shadow-[0_24px_50px_-16px_rgba(17,19,27,0.4)]">
+              <div className="text-[#8FA2FF]">$ selah passage &quot;John 3:16&quot; --json</div>
+              <pre className="mt-3 overflow-x-auto text-[11.5px] text-white/78">
+{`{
+  "reference": "John 3:16",
+  "translation": "BSB",
+  "usfm": "JHN.3.16"
+}`}
+              </pre>
             </div>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-[#161822]">
-              Navigate all 1,189 chapters without touching the mouse.
+          </div>
+
+          <div className="order-1 max-w-[380px] lg:order-2">
+            <h2 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[#11131b] sm:text-[34px]">
+              Scripture in your terminal and scripts
             </h2>
+            <p className="mt-4 text-[15px] leading-relaxed text-[#525866]">
+              Every lookup, full-text search, and Verse of the Day works without
+              a display and emits structured JSON for pipelines and agents.
+            </p>
           </div>
-        </div>
-
-        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SHORTCUTS.map((s) => (
-            <div
-              key={s.key}
-              className="flex flex-col justify-between rounded-xl border border-black/8 bg-white p-4 shadow-xs"
-            >
-              <kbd className="inline-block w-fit rounded-lg border border-black/15 bg-[#FAF6F0] px-2.5 py-1 font-mono text-xs font-bold text-[#161822]">
-                {s.key}
-              </kbd>
-              <p className="mt-3 text-sm text-[#525866]">{s.desc}</p>
-            </div>
-          ))}
         </div>
       </section>
 
-      {/* Install & Open Source Footer */}
-      <section
-        id="install"
-        className="border-t border-black/8 bg-[#FAF6F0] py-20"
-      >
-        <div className="mx-auto max-w-[1120px] px-6 text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#161822]">
-            Install Selah on your Omarchy PC
+      {/* Quiet hairline Keyboard Shortcuts index */}
+      <section className="w-full border-t border-black/8 bg-[#f5f7fb] py-20">
+        <div className="mx-auto max-w-[1040px] px-6">
+          <h2 className="text-[26px] font-medium tracking-[-0.02em] text-[#11131b] sm:text-[32px]">
+            Keyboard shortcuts
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-[#525866]">
-            100% open source under dual MIT / Apache-2.0 licenses. Zero
-            telemetry, zero ads, forever free.
+          <div className="mt-8 grid gap-x-10 gap-y-0 border-t border-black/8 sm:grid-cols-2">
+            {SHORTCUTS.map((s) => (
+              <div
+                key={s.key}
+                className="flex items-center justify-between border-b border-black/8 py-3.5 text-sm"
+              >
+                <span className="text-[#525866]">{s.label}</span>
+                <kbd className="rounded-lg border border-black/12 bg-white px-2.5 py-1 font-mono text-xs font-medium text-[#11131b]">
+                  {s.key}
+                </kbd>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Install & Minimal Footer */}
+      <section id="install" className="w-full border-t border-black/8 bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-[1040px] px-6 text-center">
+          <h2 className="text-[28px] font-medium tracking-[-0.02em] text-[#11131b] sm:text-[36px]">
+            Install Selah on Omarchy
+          </h2>
+          <p className="mx-auto mt-3 max-w-md text-sm text-[#525866]">
+            Open source under MIT and Apache-2.0. Free with zero telemetry.
           </p>
 
           <div className="mt-8">
             <InstallTabs />
           </div>
 
-          <footer className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-black/8 pt-8 text-xs text-[#6B7280] sm:flex-row">
-            <div className="flex items-center gap-2 font-semibold text-[#161822]">
+          <footer className="mt-20 flex flex-col items-center justify-between gap-4 border-t border-black/8 pt-8 text-xs text-[#727988] sm:flex-row">
+            <div className="inline-flex items-center gap-2 font-medium text-[#11131b]">
               <SelahLogo className="h-5 w-5" />
-              <span>Selah · Built in Rust for Omarchy Linux</span>
+              <span>Selah</span>
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-6">
               <span>MIT / Apache-2.0</span>
               <a
                 href="https://platform.youversion.com"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[#161822]"
+                className="transition-colors hover:text-[#11131b]"
               >
                 YouVersion Platform
               </a>
@@ -337,7 +330,7 @@ export default function HomePage() {
                 href="https://github.com/natnael-eyuel-dev/selah"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[#161822]"
+                className="transition-colors hover:text-[#11131b]"
               >
                 GitHub
               </a>

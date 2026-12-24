@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --cobalt: #3646ff;
-  --cobalt-deep: #2430c9;
-  --cream: #faf6f0;
-  --ink: #161822;
+  --cobalt: #3344ff;
+  --cobalt-deep: #1e2ab8;
+  --ink: #11131b;
+  --ink-secondary: #525866;
+  --ink-muted: #727988;
+  --surface-soft: #f5f7fb;
+  --hairline: rgba(17, 19, 27, 0.08);
 }
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
@@ -16,16 +20,39 @@ body {
   color: var(--ink);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 .font-serif-scripture {
   font-family: var(--font-serif), Georgia, "Times New Roman", serif;
 }
 
-.cobalt-grain {
-  background-color: #3646ff;
+/* Full-bleed cobalt hero surface with calm light falloff and subtle paper grain */
+.hero-cobalt {
+  background-color: #3142ff;
   background-image:
-    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.12), transparent 45%),
-    radial-gradient(circle at 82% 28%, rgba(120, 140, 255, 0.24), transparent 40%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(140, 162, 255, 0.42), transparent 65%),
+    radial-gradient(ellipse 65% 50% at 88% 72%, rgba(28, 38, 178, 0.52), transparent 60%),
+    radial-gradient(ellipse 60% 48% at 12% 78%, rgba(86, 118, 255, 0.35), transparent 60%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.065'/%3E%3C/svg%3E");
+}
+
+/* Codex-inspired soft periwinkle showcase backdrop */
+.codex-frame {
+  background: linear-gradient(135deg, #c9cdf9 0%, #8f98f8 48%, #e4e6fc 100%);
+}
+
+.codex-frame-alt {
+  background: linear-gradient(135deg, #dce2ff 0%, #9fa9fb 52%, #b7bff9 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .fan-card,
+  .codex-float {
+    transition: none !important;
+    transform: none !important;
+  }
 }

@@ -6,12 +6,12 @@ import {
   Bookmark,
   Flame,
   Search,
-  Sparkles,
   Plus,
   ChevronLeft,
   ChevronRight,
   RotateCw,
   Check,
+  Maximize2,
 } from "lucide-react";
 import { SelahLogo } from "@/components/SelahLogo";
 
@@ -24,11 +24,13 @@ interface MockTheme {
   sidebarText: string;
   sidebarMuted: string;
   sidebarPill: string;
+  dotColor: string;
   activeTabBg: string;
   activeTabText: string;
   canvasBg: string;
   canvasText: string;
   canvasMuted: string;
+  borderSubtle: string;
   highlightBg: string;
   accent: string;
 }
@@ -37,31 +39,35 @@ const THEMES: Record<ThemeId, MockTheme> = {
   coral: {
     id: "coral",
     label: "Arc Coral",
-    sidebarBg: "#FF8A85",
-    sidebarText: "#3A1312",
-    sidebarMuted: "rgba(58, 19, 18, 0.65)",
-    sidebarPill: "rgba(255, 255, 255, 0.28)",
+    sidebarBg: "#FF8B84",
+    sidebarText: "#2A0F0E",
+    sidebarMuted: "rgba(42, 15, 14, 0.72)",
+    sidebarPill: "rgba(255, 255, 255, 0.36)",
+    dotColor: "rgba(42, 15, 14, 0.24)",
     activeTabBg: "#FFFFFF",
-    activeTabText: "#1E1F29",
+    activeTabText: "#161822",
     canvasBg: "#FFFFFF",
-    canvasText: "#1E1F29",
-    canvasMuted: "#6B7280",
-    highlightBg: "rgba(255, 214, 10, 0.28)",
-    accent: "#3646FF",
+    canvasText: "#161822",
+    canvasMuted: "#687082",
+    borderSubtle: "rgba(17, 19, 27, 0.08)",
+    highlightBg: "rgba(255, 214, 10, 0.26)",
+    accent: "#3142FF",
   },
   "rose-pine": {
     id: "rose-pine",
-    label: "Rosé Pine Dawn",
+    label: "Rosé Pine",
     sidebarBg: "#EDE7E1",
-    sidebarText: "#575279",
-    sidebarMuted: "#797593",
+    sidebarText: "#474267",
+    sidebarMuted: "#6F6A89",
     sidebarPill: "rgba(86, 148, 159, 0.14)",
+    dotColor: "rgba(71, 66, 103, 0.24)",
     activeTabBg: "#FAF4ED",
-    activeTabText: "#575279",
+    activeTabText: "#474267",
     canvasBg: "#FAF4ED",
-    canvasText: "#575279",
-    canvasMuted: "#9893A5",
-    highlightBg: "rgba(234, 157, 52, 0.22)",
+    canvasText: "#474267",
+    canvasMuted: "#7E7996",
+    borderSubtle: "rgba(71, 66, 103, 0.1)",
+    highlightBg: "rgba(234, 157, 52, 0.2)",
     accent: "#56949F",
   },
   "tokyo-night": {
@@ -69,14 +75,16 @@ const THEMES: Record<ThemeId, MockTheme> = {
     label: "Tokyo Night",
     sidebarBg: "#16161E",
     sidebarText: "#C0CAF5",
-    sidebarMuted: "#565F89",
+    sidebarMuted: "#7B85B0",
     sidebarPill: "rgba(122, 162, 247, 0.16)",
+    dotColor: "rgba(192, 202, 245, 0.32)",
     activeTabBg: "#24283B",
-    activeTabText: "#C0CAF5",
+    activeTabText: "#E0E6FF",
     canvasBg: "#1A1B26",
     canvasText: "#C0CAF5",
-    canvasMuted: "#787C99",
-    highlightBg: "rgba(224, 175, 104, 0.22)",
+    canvasMuted: "#828BB8",
+    borderSubtle: "rgba(192, 202, 245, 0.1)",
+    highlightBg: "rgba(224, 175, 104, 0.2)",
     accent: "#7AA2F7",
   },
   catppuccin: {
@@ -84,14 +92,16 @@ const THEMES: Record<ThemeId, MockTheme> = {
     label: "Catppuccin",
     sidebarBg: "#181825",
     sidebarText: "#CDD6F4",
-    sidebarMuted: "#7F849C",
+    sidebarMuted: "#9399B2",
     sidebarPill: "rgba(203, 166, 247, 0.16)",
+    dotColor: "rgba(205, 214, 244, 0.32)",
     activeTabBg: "#313244",
-    activeTabText: "#CDD6F4",
+    activeTabText: "#EDF0FF",
     canvasBg: "#1E1E2E",
     canvasText: "#CDD6F4",
     canvasMuted: "#9399B2",
-    highlightBg: "rgba(249, 226, 175, 0.2)",
+    borderSubtle: "rgba(205, 214, 244, 0.1)",
+    highlightBg: "rgba(249, 226, 175, 0.18)",
     accent: "#CBA6F7",
   },
 };
@@ -109,7 +119,7 @@ const SAMPLES: ChapterSample[] = [
     id: "john-3",
     label: "John 3",
     usfm: "JHN.3",
-    subtitle: "Jesus and Nicodemus · Berean Standard Bible (BSB)",
+    subtitle: "Berean Standard Bible (BSB)",
     verses: [
       {
         num: 14,
@@ -134,7 +144,7 @@ const SAMPLES: ChapterSample[] = [
     id: "psalm-23",
     label: "Psalm 23",
     usfm: "PSA.23",
-    subtitle: "A Psalm of David · Berean Standard Bible (BSB)",
+    subtitle: "Berean Standard Bible (BSB)",
     verses: [
       {
         num: 1,
@@ -159,7 +169,7 @@ const SAMPLES: ChapterSample[] = [
     id: "romans-8",
     label: "Romans 8",
     usfm: "ROM.8",
-    subtitle: "More Than Conquerors · Berean Standard Bible (BSB)",
+    subtitle: "Berean Standard Bible (BSB)",
     verses: [
       {
         num: 28,
@@ -193,120 +203,136 @@ export function SelahAppShowcase() {
     : sample.verses;
 
   return (
-    <div className="mx-auto w-full max-w-[920px] px-2 sm:px-4">
-      {/* Floating Framed Desktop Window matching the Arc screenshot geometry */}
+    <div className="mx-auto w-full max-w-[940px] px-4">
       <div
-        className="overflow-hidden rounded-[18px] p-[6px] shadow-[0_32px_80px_-18px_rgba(16,22,68,0.48)] ring-1 ring-white/25 transition-colors duration-300"
+        className="overflow-hidden rounded-[20px] p-1.5 shadow-[0_32px_90px_-24px_rgba(12,18,56,0.52)] ring-1 ring-white/25 transition-colors duration-200"
         style={{ backgroundColor: theme.sidebarBg }}
       >
-        <div className="grid min-h-[450px] grid-cols-1 overflow-hidden rounded-[13px] md:grid-cols-[230px_1fr]">
-          {/* Left Sidebar (Arc Coral by default, live-switchable to Omarchy themes) */}
+        <div className="grid min-h-[420px] grid-cols-1 overflow-hidden rounded-[14px] md:grid-cols-[232px_1fr]">
           <aside
-            className="flex flex-col justify-between p-3.5 transition-colors duration-300"
+            className="flex flex-col justify-between p-4 transition-colors duration-200"
             style={{
               backgroundColor: theme.sidebarBg,
               color: theme.sidebarText,
             }}
           >
-            <div>
-              {/* Window controls + chapter nav */}
-              <div className="mb-3 flex items-center justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-black/20" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-black/20" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-black/20" />
+                  <span
+                    className="h-2.5 w-2.5 rounded-full transition-colors"
+                    style={{ backgroundColor: theme.dotColor }}
+                  />
+                  <span
+                    className="h-2.5 w-2.5 rounded-full transition-colors"
+                    style={{ backgroundColor: theme.dotColor }}
+                  />
+                  <span
+                    className="h-2.5 w-2.5 rounded-full transition-colors"
+                    style={{ backgroundColor: theme.dotColor }}
+                  />
                 </div>
                 <div
-                  className="flex items-center gap-1.5 opacity-75"
-                  style={{ color: theme.sidebarText }}
+                  className="flex items-center gap-1.5"
+                  style={{ color: theme.sidebarMuted }}
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  <ChevronRight className="h-3.5 w-3.5" />
-                  <RotateCw className="h-3 w-3" />
+                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <RotateCw className="h-3 w-3" strokeWidth={1.75} />
                 </div>
               </div>
 
-              {/* Search / Command bar */}
               <div
-                className="mb-3 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs"
+                className="flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"
                 style={{ backgroundColor: theme.sidebarPill }}
               >
-                <Search className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} style={{ color: theme.sidebarMuted }} />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search or jump (/)…"
+                  placeholder="Search verses"
                   aria-label="Filter preview verses"
-                  className="w-full bg-transparent text-xs outline-none placeholder:opacity-65"
+                  className="w-full bg-transparent text-xs outline-none placeholder:text-current placeholder:opacity-70"
                   style={{ color: theme.sidebarText }}
                 />
               </div>
 
-              {/* 3 Quick Action Tiles (mirroring the Arc sidebar icon tiles) */}
-              <div className="mb-4 grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {[
-                  { icon: Flame, label: "VOTD" },
+                  { icon: Flame, label: "Daily" },
                   { icon: Bookmark, label: "Saved" },
-                  { icon: Sparkles, label: "Zen" },
+                  { icon: Maximize2, label: "Zen" },
                 ].map(({ icon: Icon, label }) => (
                   <div
                     key={label}
-                    className="flex flex-col items-center justify-center gap-1 rounded-lg py-2 text-[10px] font-medium"
+                    className="flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium"
                     style={{ backgroundColor: theme.sidebarPill }}
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{label}</span>
+                    <Icon className="h-3.5 w-3.5" strokeWidth={1.6} />
+                    <span className="text-[11px]">{label}</span>
                   </div>
                 ))}
               </div>
 
-              {/* Pinned Books Section */}
-              <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider opacity-65">
-                Reading
-              </div>
-              <div className="space-y-1">
-                {SAMPLES.map((item) => {
-                  const active = item.id === sample.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setSampleId(item.id);
-                        setQuery("");
-                      }}
-                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-all"
-                      style={{
-                        backgroundColor: active ? theme.activeTabBg : "transparent",
-                        color: active ? theme.activeTabText : theme.sidebarText,
-                      }}
-                    >
-                      <span className="flex items-center gap-2">
-                        <BookOpen className="h-3.5 w-3.5 opacity-80" />
-                        {item.label}
-                      </span>
-                      <span className="font-mono text-[10px] opacity-60">
-                        {item.usfm}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="pt-1">
+                <div
+                  className="mb-1.5 px-2 text-xs font-medium"
+                  style={{ color: theme.sidebarMuted }}
+                >
+                  Reading
+                </div>
+                <div className="space-y-0.5">
+                  {SAMPLES.map((item) => {
+                    const active = item.id === sample.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setSampleId(item.id);
+                          setQuery("");
+                        }}
+                        className="flex w-full items-center justify-between rounded-full px-3 py-2 text-left text-xs font-medium transition-colors duration-150"
+                        style={{
+                          backgroundColor: active ? theme.activeTabBg : "transparent",
+                          color: active ? theme.activeTabText : theme.sidebarText,
+                        }}
+                      >
+                        <span className="flex items-center gap-2">
+                          <BookOpen className="h-3.5 w-3.5" strokeWidth={1.6} />
+                          {item.label}
+                        </span>
+                        <span
+                          className="font-mono text-[11px]"
+                          style={{ color: active ? theme.canvasMuted : theme.sidebarMuted }}
+                        >
+                          {item.usfm}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div
-                className="mt-3 flex items-center gap-2 border-t border-black/10 pt-3 text-xs opacity-75"
-                style={{ color: theme.sidebarText }}
+                className="flex items-center gap-2 border-t pt-3 text-xs"
+                style={{
+                  borderColor: theme.borderSubtle,
+                  color: theme.sidebarMuted,
+                }}
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>YouVersion · BSB Offline</span>
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>YouVersion and BSB</span>
               </div>
             </div>
 
-            {/* Live Omarchy Theme Switcher inside the mockup */}
-            <div className="mt-4 pt-3">
-              <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider opacity-65">
-                Live Omarchy Theme
+            <div className="mt-5 pt-2">
+              <div
+                className="mb-2 text-xs font-medium"
+                style={{ color: theme.sidebarMuted }}
+              >
+                Omarchy theme
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(THEMES) as ThemeId[]).map((id) => {
@@ -317,7 +343,7 @@ export function SelahAppShowcase() {
                       key={id}
                       type="button"
                       onClick={() => setThemeId(id)}
-                      className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition"
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors duration-150"
                       style={{
                         backgroundColor: selected
                           ? theme.activeTabBg
@@ -325,7 +351,7 @@ export function SelahAppShowcase() {
                         color: selected ? theme.activeTabText : theme.sidebarText,
                       }}
                     >
-                      {selected && <Check className="h-2.5 w-2.5" />}
+                      {selected && <Check className="h-3 w-3" strokeWidth={2} />}
                       {t.label}
                     </button>
                   );
@@ -334,39 +360,39 @@ export function SelahAppShowcase() {
             </div>
           </aside>
 
-          {/* Right Scripture Reading Canvas */}
           <main
-            className="flex flex-col justify-between p-6 sm:p-9 transition-colors duration-300"
+            className="flex flex-col justify-between p-6 transition-colors duration-200 sm:p-9"
             style={{
               backgroundColor: theme.canvasBg,
               color: theme.canvasText,
             }}
           >
             <div>
-              {/* Quiet Top Header inside reading pane */}
-              <div className="mb-6 flex items-center justify-between border-b border-black/8 pb-3">
-                <span
-                  className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em]"
-                  style={{ color: theme.accent }}
-                >
+              <div
+                className="mb-6 flex items-center justify-between border-b pb-3"
+                style={{ borderColor: theme.borderSubtle }}
+              >
+                <span className="inline-flex items-center gap-2 text-xs font-semibold">
                   <SelahLogo className="h-4 w-4 shrink-0" />
-                  <span>SELAH · {sample.usfm}</span>
+                  <span>Selah</span>
+                  <span
+                    className="font-mono text-xs font-normal"
+                    style={{ color: theme.canvasMuted }}
+                  >
+                    {sample.usfm}
+                  </span>
                 </span>
                 <div
-                  className="flex items-center gap-4 text-[11px] font-medium"
+                  className="flex items-center gap-3 text-xs"
                   style={{ color: theme.canvasMuted }}
                 >
                   <span>BSB</span>
                   <span>18px Literata</span>
-                  <span className="rounded border border-current/25 px-1.5 py-0.5 font-mono text-[10px]">
-                    ?
-                  </span>
                 </div>
               </div>
 
-              {/* Editorial Chapter Title */}
               <div className="mb-5">
-                <h3 className="font-serif-scripture text-2xl font-bold tracking-tight sm:text-3xl">
+                <h3 className="font-serif-scripture text-2xl font-medium tracking-tight sm:text-3xl">
                   {sample.label}
                 </h3>
                 <p
@@ -377,17 +403,16 @@ export function SelahAppShowcase() {
                 </p>
               </div>
 
-              {/* Scripture Verses */}
-              <div className="space-y-3.5 font-serif-scripture text-[16px] leading-[1.78] sm:text-[17.5px]">
+              <div className="space-y-3 font-serif-scripture text-[16px] leading-[1.78] sm:text-[17.5px]">
                 {filteredVerses.length === 0 ? (
-                  <p className="text-sm italic opacity-70">
-                    No matching verses in this preview chapter.
+                  <p className="text-sm" style={{ color: theme.canvasMuted }}>
+                    No verses match in this preview chapter.
                   </p>
                 ) : (
                   filteredVerses.map((v) => (
                     <p
                       key={v.num}
-                      className="rounded-md px-2.5 py-1.5 transition-colors"
+                      className="rounded-lg px-2.5 py-1.5 transition-colors duration-150"
                       style={{
                         backgroundColor: v.highlighted
                           ? theme.highlightBg
@@ -395,7 +420,7 @@ export function SelahAppShowcase() {
                       }}
                     >
                       <sup
-                        className="mr-2 font-sans text-[11px] font-semibold"
+                        className="mr-2 font-sans text-[11px] font-medium tabular-nums"
                         style={{ color: theme.canvasMuted }}
                       >
                         {v.num}
@@ -407,15 +432,15 @@ export function SelahAppShowcase() {
               </div>
             </div>
 
-            {/* Required Public-Domain / YouVersion Attribution Footer */}
             <div
-              className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-black/8 pt-3 text-[11px]"
-              style={{ color: theme.canvasMuted }}
+              className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"
+              style={{
+                borderColor: theme.borderSubtle,
+                color: theme.canvasMuted,
+              }}
             >
-              <span>Public Domain (CC0) · Berean Standard Bible</span>
-              <span className="font-mono text-[10px]">
-                FTS5 Search: 0.4ms · GTK4 Wayland
-              </span>
+              <span>Public Domain (CC0) Berean Standard Bible</span>
+              <span className="font-mono text-[11px] tabular-nums">GTK4 Wayland</span>
             </div>
           </main>
         </div>

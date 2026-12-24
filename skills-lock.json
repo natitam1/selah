@@ -7,6 +7,20 @@
       "source": "leonardomso/rust-skills",
       "sourceType": "github"
     },
+    "unslop": {
+      "commit": "7b01aa91a3f0074dadc00d6d4b3d098ab12dcbfd",
+      "computedHash": "b18de44e5c6f82ec0d31d47a0845ef84b900cff8a23517bdab1dec629a937a5e",
+      "skillPath": "skills/unslop/SKILL.md",
+      "source": "heydamir/unslop",
+      "sourceType": "github"
+    },
+    "unslop-ui": {
+      "commit": "073666a5afcfdf64d9ad890cbc4ed2d7681a3594",
+      "computedHash": "ec2ce148c8cc7a3c789e9e7974fab2e4461ccb44cb6134916cbaaaaa485f6b19",
+      "skillPath": "skills/unslop-ui/SKILL.md",
+      "source": "felipebasurto/unslop-ui",
+      "sourceType": "github"
+    },
     "youversion-platform-api": {
       "commit": "a6327277dc4fdb18e93a57ce17968b25ae52fff9",
       "computedHash": "ebf7112f1118e9bb547a632d24d303cf4b3380e426e31009b62f7d366691102d",
