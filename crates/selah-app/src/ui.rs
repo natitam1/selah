@@ -123,6 +123,7 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("Selah")
+        .icon_name("selah")
         .default_width(1060)
         .default_height(740)
         .build();
@@ -187,6 +188,11 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
     help_btn.add_css_class("flat");
     help_btn.set_tooltip_text(Some("Keyboard Shortcuts (?)"));
 
+    let brand_icon = gtk4::Image::from_icon_name("selah");
+    brand_icon.set_pixel_size(22);
+    brand_icon.set_tooltip_text(Some("Selah"));
+
+    topbar.append(&brand_icon);
     topbar.append(&sidebar_btn);
     topbar.append(&prev_btn);
     topbar.append(&jump_btn);

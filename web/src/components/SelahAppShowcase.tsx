@@ -13,6 +13,7 @@ import {
   RotateCw,
   Check,
 } from "lucide-react";
+import { SelahLogo } from "@/components/SelahLogo";
 
 type ThemeId = "coral" | "rose-pine" | "tokyo-night" | "catppuccin";
 
@@ -345,10 +346,11 @@ export function SelahAppShowcase() {
               {/* Quiet Top Header inside reading pane */}
               <div className="mb-6 flex items-center justify-between border-b border-black/8 pb-3">
                 <span
-                  className="text-xs font-bold uppercase tracking-[0.22em]"
+                  className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em]"
                   style={{ color: theme.accent }}
                 >
-                  SELAH · {sample.usfm}
+                  <SelahLogo className="h-4 w-4 shrink-0" />
+                  <span>SELAH · {sample.usfm}</span>
                 </span>
                 <div
                   className="flex items-center gap-4 text-[11px] font-medium"

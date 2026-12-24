@@ -24,6 +24,13 @@ export const metadata: Metadata = {
   title: "Selah — The Native Rust Bible App for Omarchy",
   description:
     "Blazing-fast, distraction-free, native Rust + GTK4 Bible reader built for Omarchy Linux. Live Omarchy theme sync, sub-2ms offline FTS5 search, and official YouVersion Platform API support.",
+  icons: {
+    icon: [
+      { url: "/selah.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+    ],
+    shortcut: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({

@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  BookOpen,
   Cpu,
   Github,
   Globe,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import { SelahAppShowcase } from "@/components/SelahAppShowcase";
 import { InstallTabs } from "@/components/InstallTabs";
+import { SelahLogo } from "@/components/SelahLogo";
 
 const SHORTCUTS = [
   { key: "Ctrl + K", desc: "Jump to any book, chapter, or verse" },
@@ -38,8 +38,8 @@ export default function HomePage() {
                 href="#"
                 className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-white"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25 backdrop-blur-sm">
-                  <BookOpen className="h-4 w-4 text-white" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-white/40">
+                  <SelahLogo className="h-5 w-5" />
                 </span>
                 <span>Selah</span>
               </a>
@@ -119,7 +119,7 @@ export default function HomePage() {
                 className="pointer-events-none hidden rotate-[12deg] flex-col items-center justify-center rounded-full border border-dashed border-white/55 px-3 py-3 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-white/85 md:absolute md:-right-4 md:-top-8 md:flex md:h-24 md:w-24 lg:right-4"
               >
                 <span>NOW AVAILABLE</span>
-                <BookOpen className="my-1 h-4 w-4 text-white/90" />
+                <SelahLogo className="my-1 h-4 w-4 text-white/90" variant="stamp" />
                 <span>ON OMARCHY</span>
               </div>
             </div>
@@ -320,7 +320,7 @@ export default function HomePage() {
 
           <footer className="mt-16 flex flex-col items-center justify-between gap-4 border-t border-black/8 pt-8 text-xs text-[#6B7280] sm:flex-row">
             <div className="flex items-center gap-2 font-semibold text-[#161822]">
-              <BookOpen className="h-4 w-4 text-[#3646FF]" />
+              <SelahLogo className="h-5 w-5" />
               <span>Selah · Built in Rust for Omarchy Linux</span>
             </div>
             <div className="flex items-center gap-6">

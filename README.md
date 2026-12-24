@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="assets/icons/selah.svg" width="56" height="56" alt="Selah logo" />
+</p>
+
 # Selah
 
 **A blazing-fast, distraction-free, native Rust Bible app built for Omarchy Linux.**

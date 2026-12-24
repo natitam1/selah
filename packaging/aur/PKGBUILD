@@ -35,6 +35,8 @@ package() {
   install -Dm755 "target/release/selah" "$pkgdir/usr/bin/selah"
   install -Dm644 "assets/desktop/selah.desktop" "$pkgdir/usr/share/applications/selah.desktop"
   install -Dm644 "assets/icons/selah.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/selah.svg"
+  install -Dm644 "assets/icons/selah-256.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/selah.png"
+  install -Dm644 "assets/icons/selah-512.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/selah.png"
   install -Dm644 "LICENSE-MIT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
   install -Dm644 "LICENSE-APACHE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
 }
