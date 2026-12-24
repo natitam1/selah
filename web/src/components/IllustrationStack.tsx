@@ -39,7 +39,7 @@ export function IllustrationStack() {
           className="fan-card absolute right-[46px] top-[26px] z-10 flex h-[236px] w-[236px] flex-col items-center justify-center overflow-hidden rounded-[22px] bg-[#0e1528] p-6 text-white shadow-[0_20px_50px_-16px_rgba(17,19,27,0.36)] ring-1 ring-white/15 transition-[transform,box-shadow] duration-300 ease-out [transform:rotate(8deg)] group-hover:[transform:translate(26px,-10px)_rotate(11deg)] hover:!z-30 hover:![transform:translate(30px,-22px)_rotate(3deg)_scale(1.04)] hover:shadow-[0_30px_60px_-18px_rgba(17,19,27,0.45)]"
         >
           <div className="flex h-full w-full flex-col items-center justify-center rounded-[14px] border border-white/12 bg-[radial-gradient(circle_at_50%_38%,rgba(54,70,255,0.28),transparent_68%)]">
-            <SelahLogo className="h-20 w-20" />
+            <SelahLogo variant="inverted" className="h-20 w-20" />
             <span className="mt-4 font-serif-scripture text-sm font-medium tracking-wide text-white/85">
               Selah
             </span>

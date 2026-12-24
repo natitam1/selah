@@ -25,10 +25,8 @@ export default function HomePage() {
             href="#"
             className="inline-flex items-center gap-2.5 text-sm font-medium tracking-tight text-white"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm">
-              <SelahLogo className="h-5 w-5" />
-            </span>
-            <span>Selah</span>
+            <SelahLogo variant="inverted" className="h-7 w-7" />
+            <span className="font-display text-base font-medium">Selah</span>
           </a>
 
           <a

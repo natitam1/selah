@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { Inter, Literata, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, Literata, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
@@ -39,7 +45,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${literata.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" className={`${bricolage.variable} ${instrumentSans.variable} ${literata.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen antialiased selection:bg-[#3646ff]/20 selection:text-[#161822]">
         {children}
       </body>

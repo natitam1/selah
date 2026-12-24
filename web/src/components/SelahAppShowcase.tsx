@@ -373,7 +373,14 @@ export function SelahAppShowcase() {
                 style={{ borderColor: theme.borderSubtle }}
               >
                 <span className="inline-flex items-center gap-2 text-xs font-semibold">
-                  <SelahLogo className="h-4 w-4 shrink-0" />
+                  <SelahLogo
+                    variant={
+                      themeId === "tokyo-night" || themeId === "catppuccin"
+                        ? "inverted"
+                        : "brand"
+                    }
+                    className="h-4 w-4 shrink-0"
+                  />
                   <span>Selah</span>
                   <span
                     className="font-mono text-xs font-normal"

@@ -23,6 +23,12 @@ body {
   overflow-x: hidden;
 }
 
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}
+
 .font-serif-scripture {
   font-family: var(--font-serif), Georgia, "Times New Roman", serif;
 }
