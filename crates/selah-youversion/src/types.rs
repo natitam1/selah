@@ -11,6 +11,7 @@ pub struct BiblesPage {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BibleSummary {
     pub id: u32,
+    #[serde(default)]
     pub abbreviation: String,
     pub localized_abbreviation: Option<String>,
     pub title: Option<String>,
@@ -24,6 +25,7 @@ impl BibleSummary {
         self.localized_title
             .as_deref()
             .or(self.title.as_deref())
+            .filter(|s| !s.trim().is_empty())
             .unwrap_or(&self.abbreviation)
     }
 
@@ -32,7 +34,11 @@ impl BibleSummary {
         self.localized_abbreviation
             .as_deref()
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or(&self.abbreviation)
+            .or_else(|| {
+                let a = self.abbreviation.trim();
+                (!a.is_empty()).then_some(a)
+            })
+            .unwrap_or_else(|| self.lang())
     }
 
     #[must_use]

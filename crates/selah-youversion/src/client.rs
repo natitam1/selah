@@ -129,7 +129,7 @@ impl YouVersionClient {
         all_available: bool,
     ) -> Result<Vec<BibleSummary>, YouVersionError> {
         let mut url = format!(
-            "{}/v1/bibles?language_ranges%5B%5D=*&fields%5B%5D=id&fields%5B%5D=abbreviation&fields%5B%5D=localized_title&fields%5B%5D=language_tag&page_size=*",
+            "{}/v1/bibles?language_ranges%5B%5D=*&fields%5B%5D=id&fields%5B%5D=localized_title&fields%5B%5D=language_tag&page_size=*",
             self.base_url
         );
         if all_available {
