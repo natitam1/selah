@@ -14,7 +14,10 @@ use chrono::Utc;
 use gtk4::glib;
 use gtk4::prelude::*;
 use selah_core::DownloadedVersion;
-use selah_youversion::{BibleSummary, LanguageItem, YouVersionClient, load_app_key};
+use selah_youversion::{
+    AoTranslation, BibleSummary, LanguageItem, YouVersionClient, ao_stable_id,
+    download_ao_complete, fetch_ao_catalog, load_app_key,
+};
 use tokio::sync::Semaphore;
 
 use crate::ui::modal_host::ModalHost;
@@ -188,6 +191,8 @@ pub fn open_versions_modal(
 
     // Shared modal state
     let loaded_versions: Rc<RefCell<Vec<BibleSummary>>> = Rc::new(RefCell::new(Vec::new()));
+    let ao_catalog: Rc<RefCell<Vec<AoTranslation>>> = Rc::new(RefCell::new(Vec::new()));
+    let ao_loaded: Rc<RefCell<bool>> = Rc::new(RefCell::new(false));
     let audio_bible_ids: Rc<RefCell<HashSet<u32>>> = Rc::new(RefCell::new(HashSet::new()));
     let all_langs_cache: Rc<RefCell<Vec<LanguageItem>>> = Rc::new(RefCell::new(Vec::new()));
     let all_langs_next: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
@@ -195,6 +200,110 @@ pub fn open_versions_modal(
     let downloading_id: Rc<RefCell<Option<u32>>> = Rc::new(RefCell::new(None));
 
     let render_versions_slot: super::state::CallbackSlot = Rc::new(RefCell::new(None));
+
+    // Single-request full-Bible downloader for Free Use Bible API (AO Lab — 1,541 translations!)
+    let start_ao_download: Rc<dyn Fn(AoTranslation)> = {
+        let state = Rc::clone(state);
+        let dl_banner = dl_banner.clone();
+        let dl_status_lbl = dl_status_lbl.clone();
+        let dl_progress = dl_progress.clone();
+        let downloading_id = Rc::clone(&downloading_id);
+        let render_slot = Rc::clone(&render_versions_slot);
+        let toast_label = toast_label.clone();
+        let on_version_changed = Rc::clone(on_version_changed);
+
+        Rc::new(move |ao: AoTranslation| {
+            if downloading_id.borrow().is_some() {
+                show_toast(&toast_label, "A Bible download is already in progress");
+                return;
+            }
+            let bid = ao_stable_id(&ao.id);
+            let abbrev = ao.display_abbrev().to_string();
+            let title = ao.display_title().to_string();
+            let lang_tag = ao.language.clone();
+            let credit = ao.credit_line();
+
+            *downloading_id.borrow_mut() = Some(bid);
+            dl_banner.set_visible(true);
+            dl_progress.pulse();
+            dl_status_lbl.set_text(&format!("Downloading complete {abbrev} Bible…"));
+            if let Some(rf) = render_slot.borrow().clone() {
+                rf();
+            }
+
+            let (tx, rx) = std::sync::mpsc::channel::<Result<Vec<(String, String)>, String>>();
+            let ao_bg = ao;
+            std::thread::spawn(move || {
+                let res = (|| {
+                    let rt = tokio::runtime::Builder::new_current_thread()
+                        .enable_all()
+                        .build()
+                        .map_err(|e| e.to_string())?;
+                    rt.block_on(download_ao_complete(&ao_bg))
+                })();
+                let _ = tx.send(res);
+            });
+
+            let st_poll = Rc::clone(&state);
+            let dl_id_poll = Rc::clone(&downloading_id);
+            let banner_poll = dl_banner.clone();
+            let prog_poll = dl_progress.clone();
+            let rs_poll = Rc::clone(&render_slot);
+            let toast_poll = toast_label.clone();
+            let cb_poll = Rc::clone(&on_version_changed);
+
+            glib::timeout_add_local(std::time::Duration::from_millis(80), move || {
+                if let Ok(res) = rx.try_recv() {
+                    match res {
+                        Ok(chapters) => {
+                            let total = chapters.len();
+                            let ver = DownloadedVersion {
+                                bible_id: bid,
+                                abbreviation: abbrev.clone(),
+                                title: title.clone(),
+                                language_tag: lang_tag.clone(),
+                                copyright: credit.clone(),
+                                has_audio: false,
+                                downloaded_at: Utc::now().timestamp(),
+                            };
+                            {
+                                let mut g = st_poll.borrow_mut();
+                                let _ = g.study.save_downloaded_chapters_batch(bid, &chapters);
+                                let _ = g.study.save_downloaded_version(&ver);
+                                g.prefs.active_bible_id = format!("yvp:{bid}");
+                                g.active_abbrev = abbrev.clone();
+                                g.persist_prefs();
+                            }
+                            *dl_id_poll.borrow_mut() = None;
+                            banner_poll.set_visible(false);
+                            if let Some(rf) = rs_poll.borrow().clone() {
+                                rf();
+                            }
+                            cb_poll();
+                            show_toast(
+                                &toast_poll,
+                                &format!(
+                                    "Downloaded {abbrev} ({total} chapters) for offline reading"
+                                ),
+                            );
+                        }
+                        Err(err) => {
+                            *dl_id_poll.borrow_mut() = None;
+                            banner_poll.set_visible(false);
+                            if let Some(rf) = rs_poll.borrow().clone() {
+                                rf();
+                            }
+                            show_toast(&toast_poll, &format!("Download failed: {err}"));
+                        }
+                    }
+                    glib::ControlFlow::Break
+                } else {
+                    prog_poll.pulse();
+                    glib::ControlFlow::Continue
+                }
+            });
+        })
+    };
 
     // Real full-Bible background downloader into SQLite `downloaded_chapters`
     let start_full_download: Rc<dyn Fn(u32, String, String, String, bool)> = {
@@ -441,18 +550,20 @@ pub fn open_versions_modal(
         )
     };
 
-    // Versions list renderer (Downloaded + Available in selected language)
+    // Versions list renderer (Downloaded + Free Use Bible API + YouVersion)
     let render_versions: Rc<dyn Fn()> = {
         let state = Rc::clone(state);
         let v_list = v_list.clone();
         let filter_entry = filter_entry.clone();
         let loaded_versions = Rc::clone(&loaded_versions);
+        let ao_catalog = Rc::clone(&ao_catalog);
         let audio_bible_ids = Rc::clone(&audio_bible_ids);
         let modal_host = modal_host.clone();
         let toast_label = toast_label.clone();
         let on_version_changed = Rc::clone(on_version_changed);
         let render_slot_in = Rc::clone(&render_versions_slot);
         let start_full_download = Rc::clone(&start_full_download);
+        let start_ao_download = Rc::clone(&start_ao_download);
         let downloading_id = Rc::clone(&downloading_id);
 
         Rc::new(move || {
@@ -574,7 +685,7 @@ pub fn open_versions_modal(
                 ));
             }
 
-            // 2. Available Language Versions (Must Download Full Bible First!)
+            // 2. Available Language Versions: Free Use Bible API (AO Lab, 1,541+) + YouVersion!
             let avail_hdr = gtk4::Label::new(Some(&format!(
                 "Available in {} (Download to Read Offline)",
                 lang_display_label(&active_lang)
@@ -584,59 +695,100 @@ pub fn open_versions_modal(
             avail_hdr.set_margin_top(10);
             v_list.append(&avail_hdr);
 
-            let items = loaded_versions.borrow().clone();
-            if items.is_empty() {
+            let ao_matches: Vec<AoTranslation> = ao_catalog
+                .borrow()
+                .iter()
+                .filter(|t| t.matches_lang(&active_lang))
+                .cloned()
+                .collect();
+            let yvp_items = loaded_versions.borrow().clone();
+
+            let mut shown_any = false;
+
+            for ao in ao_matches {
+                let bid = ao_stable_id(&ao.id);
+                if downloaded_ids.contains(&bid) {
+                    continue;
+                }
+                let abbrev = ao.display_abbrev().to_string();
+                let title = format!("{} · Free Use", ao.display_title());
+                if !q.is_empty()
+                    && !abbrev.to_ascii_lowercase().contains(&q)
+                    && !title.to_ascii_lowercase().contains(&q)
+                {
+                    continue;
+                }
+                shown_any = true;
+                let is_downloading = active_dl_bid == Some(bid);
+                let ao_clone = ao;
+                let sad = Rc::clone(&start_ao_download);
+                let dl_action: Rc<dyn Fn()> = Rc::new(move || {
+                    sad(ao_clone.clone());
+                });
+                v_list.append(&build_available_download_row(
+                    &abbrev,
+                    &title,
+                    false,
+                    is_downloading,
+                    dl_action,
+                ));
+            }
+
+            for b in yvp_items {
+                let bid = b.id;
+                if downloaded_ids.contains(&bid) {
+                    continue;
+                }
+                let abbrev = b.display_abbrev().to_string();
+                let title = b.display_title().to_string();
+                if !q.is_empty()
+                    && !abbrev.to_ascii_lowercase().contains(&q)
+                    && !title.to_ascii_lowercase().contains(&q)
+                {
+                    continue;
+                }
+                shown_any = true;
+                let has_audio = audio_set.contains(&bid);
+                let is_downloading = active_dl_bid == Some(bid);
+
+                let dl_action: Rc<dyn Fn()> = {
+                    let sfd = Rc::clone(&start_full_download);
+                    let ab = abbrev.clone();
+                    let ti = title.clone();
+                    let lg = active_lang.clone();
+                    Rc::new(move || {
+                        sfd(bid, ab.clone(), ti.clone(), lg.clone(), has_audio);
+                    })
+                };
+
+                v_list.append(&build_available_download_row(
+                    &abbrev,
+                    &title,
+                    has_audio,
+                    is_downloading,
+                    dl_action,
+                ));
+            }
+
+            if !shown_any {
                 let empty = gtk4::Label::new(Some(
-                    "No licensed YouVersion versions returned for this language yet. Accept free licenses at platform.youversion.com/platform/licenses.",
+                    "No downloadable versions matched this language/filter yet. Try another language or accept free YouVersion licenses at platform.youversion.com/platform/licenses.",
                 ));
                 empty.add_css_class("selah-muted");
                 empty.set_wrap(true);
                 empty.set_halign(gtk4::Align::Start);
                 empty.set_xalign(0.0);
                 v_list.append(&empty);
-            } else {
-                for b in items {
-                    let bid = b.id;
-                    if downloaded_ids.contains(&bid) {
-                        continue;
-                    }
-                    let abbrev = b.display_abbrev().to_string();
-                    let title = b.display_title().to_string();
-                    if !q.is_empty()
-                        && !abbrev.to_ascii_lowercase().contains(&q)
-                        && !title.to_ascii_lowercase().contains(&q)
-                    {
-                        continue;
-                    }
-                    let has_audio = audio_set.contains(&bid);
-                    let is_downloading = active_dl_bid == Some(bid);
-
-                    let dl_action: Rc<dyn Fn()> = {
-                        let sfd = Rc::clone(&start_full_download);
-                        let ab = abbrev.clone();
-                        let ti = title.clone();
-                        let lg = active_lang.clone();
-                        Rc::new(move || {
-                            sfd(bid, ab.clone(), ti.clone(), lg.clone(), has_audio);
-                        })
-                    };
-
-                    v_list.append(&build_available_download_row(
-                        &abbrev,
-                        &title,
-                        has_audio,
-                        is_downloading,
-                        dl_action,
-                    ));
-                }
             }
         })
     };
     *render_versions_slot.borrow_mut() = Some(Rc::clone(&render_versions));
 
-    // Lazy loader for a single language's versions + audio flags
+    // Lazy loader for a single language's versions (AO Lab 1,541+ free catalog + YouVersion)
     let fetch_lang_versions: Rc<dyn Fn(String)> = {
         let loaded_versions = Rc::clone(&loaded_versions);
+        let ao_catalog = Rc::clone(&ao_catalog);
+        let ao_loaded = Rc::clone(&ao_loaded);
         let audio_bible_ids = Rc::clone(&audio_bible_ids);
         let v_list = v_list.clone();
         let render_versions = Rc::clone(&render_versions);
@@ -650,47 +802,65 @@ pub fn open_versions_modal(
             loading.set_halign(gtk4::Align::Start);
             v_list.append(&loading);
 
-            let (tx, rx) =
-                std::sync::mpsc::channel::<Result<(Vec<BibleSummary>, HashSet<u32>), String>>();
+            let need_ao = !*ao_loaded.borrow();
+            let (tx, rx) = std::sync::mpsc::channel::<(
+                Result<(Vec<BibleSummary>, HashSet<u32>), String>,
+                Option<Result<Vec<AoTranslation>, String>>,
+            )>();
             std::thread::spawn(move || {
-                let res = (|| -> Result<(Vec<BibleSummary>, HashSet<u32>), String> {
-                    let rt = tokio::runtime::Builder::new_current_thread()
-                        .enable_all()
-                        .build()
-                        .map_err(|e| e.to_string())?;
-                    rt.block_on(async {
-                        let key = load_app_key()
-                            .await
-                            .ok_or_else(|| "No YouVersion App Key active".to_string())?;
-                        let client = YouVersionClient::new(key).map_err(|e| e.to_string())?;
-                        let page = client
-                            .list_bibles(&[lang.as_str()], None)
-                            .await
-                            .map_err(|e| e.to_string())?;
-                        let mut audio_ids = HashSet::new();
-                        if let Ok(audio_page) = client.list_audio_bibles(None, None).await {
-                            for a in audio_page.data {
-                                for bid in a.bible_ids {
-                                    audio_ids.insert(bid);
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build();
+                let payload = match rt {
+                    Ok(rt) => rt.block_on(async {
+                        let yvp_res: Result<(Vec<BibleSummary>, HashSet<u32>), String> = async {
+                            let key = load_app_key()
+                                .await
+                                .ok_or_else(|| "No YouVersion App Key active".to_string())?;
+                            let client = YouVersionClient::new(key).map_err(|e| e.to_string())?;
+                            let page = client
+                                .list_bibles(&[lang.as_str()], None)
+                                .await
+                                .map_err(|e| e.to_string())?;
+                            let mut audio_ids = HashSet::new();
+                            if let Ok(audio_page) = client.list_audio_bibles(None, None).await {
+                                for a in audio_page.data {
+                                    for bid in a.bible_ids {
+                                        audio_ids.insert(bid);
+                                    }
                                 }
                             }
+                            Ok((page.data, audio_ids))
                         }
-                        Ok((page.data, audio_ids))
-                    })
-                })();
-                let _ = tx.send(res);
+                        .await;
+                        let ao_res = if need_ao {
+                            Some(fetch_ao_catalog().await)
+                        } else {
+                            None
+                        };
+                        (yvp_res, ao_res)
+                    }),
+                    Err(e) => (Err(e.to_string()), None),
+                };
+                let _ = tx.send(payload);
             });
 
             let lv = Rc::clone(&loaded_versions);
+            let aoc = Rc::clone(&ao_catalog);
+            let aol = Rc::clone(&ao_loaded);
             let ab = Rc::clone(&audio_bible_ids);
             let rv = Rc::clone(&render_versions);
             glib::timeout_add_local(std::time::Duration::from_millis(40), move || {
-                if let Ok(res) = rx.try_recv() {
-                    if let Ok((items, audio_ids)) = res {
+                if let Ok((yvp_res, ao_res)) = rx.try_recv() {
+                    if let Ok((items, audio_ids)) = yvp_res {
                         *lv.borrow_mut() = items;
                         *ab.borrow_mut() = audio_ids;
                     } else {
                         lv.borrow_mut().clear();
+                    }
+                    if let Some(Ok(all_ao)) = ao_res {
+                        *aoc.borrow_mut() = all_ao;
+                        *aol.borrow_mut() = true;
                     }
                     rv();
                     glib::ControlFlow::Break

@@ -27,7 +27,9 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 use selah_core::{OfflineBible, StudyStore, parse_reference};
 use selah_omarchy::{OmarchyTheme, spawn_live_watcher};
-use selah_youversion::{YouVersionClient, load_app_key, parse_youversion_html};
+use selah_youversion::{
+    ChapterDocument, SELAH_DOC_PREFIX, YouVersionClient, load_app_key, parse_youversion_html,
+};
 
 use appearance_popover::{build_appearance_popover, register_custom_fonts_on_widget};
 use audio_bar::AudioPlayerBar;
@@ -519,15 +521,28 @@ fn build_main_window(app: &adw::Application, initial_ref: Option<&str>) {
                     (html, copy)
                 };
 
-                if let Some(cached_html) = cached_html_opt {
-                    let doc = parse_youversion_html(
-                        &book.usfm,
-                        &book.name,
-                        chapter,
-                        &active_abbrev,
-                        &copyright_str,
-                        &cached_html,
-                    );
+                if let Some(cached_raw) = cached_html_opt {
+                    let doc = if let Some(json) = cached_raw.strip_prefix(SELAH_DOC_PREFIX) {
+                        serde_json::from_str::<ChapterDocument>(json).unwrap_or_else(|_| {
+                            parse_youversion_html(
+                                &book.usfm,
+                                &book.name,
+                                chapter,
+                                &active_abbrev,
+                                &copyright_str,
+                                &cached_raw,
+                            )
+                        })
+                    } else {
+                        parse_youversion_html(
+                            &book.usfm,
+                            &book.name,
+                            chapter,
+                            &active_abbrev,
+                            &copyright_str,
+                            &cached_raw,
+                        )
+                    };
                     render_document(
                         &state,
                         &reading_container,
