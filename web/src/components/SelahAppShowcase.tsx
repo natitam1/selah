@@ -2,19 +2,24 @@
 
 import { useState } from "react";
 import {
+  Bookmark,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  HelpCircle,
-  Maximize2,
-  Minimize2,
+  Clock,
+  Globe,
+  Highlighter,
+  MoreHorizontal,
   PanelLeft,
   Search,
+  StickyNote,
+  Volume2,
 } from "lucide-react";
 import { SelahLogo } from "@/components/SelahLogo";
 
-type ThemeId = "rose-pine" | "tokyo-night" | "catppuccin";
+type ThemeId = "pure-light" | "pure-dark" | "tokyo-night";
 
-interface OmarchyMockTheme {
+interface SelahPreviewTheme {
   id: ThemeId;
   label: string;
   isDark: boolean;
@@ -22,67 +27,63 @@ interface OmarchyMockTheme {
   topbarBg: string;
   sidebarBg: string;
   pillBg: string;
-  inputBg: string;
   text: string;
   muted: string;
   border: string;
   accent: string;
-  accentText: string;
   rowActiveBg: string;
   highlightBg: string;
+  arrowBg: string;
 }
 
-const THEMES: Record<ThemeId, OmarchyMockTheme> = {
-  "rose-pine": {
-    id: "rose-pine",
-    label: "Rosé Pine Dawn",
+const THEMES: Record<ThemeId, SelahPreviewTheme> = {
+  "pure-light": {
+    id: "pure-light",
+    label: "Pure Light",
     isDark: false,
-    windowBg: "#faf4ed",
-    topbarBg: "#f2e9e1",
-    sidebarBg: "#f2e9e1",
-    pillBg: "#e8dfd7",
-    inputBg: "#faf4ed",
-    text: "#575279",
-    muted: "#797593",
-    border: "rgba(87, 82, 121, 0.14)",
-    accent: "#56949f",
-    accentText: "#faf4ed",
-    rowActiveBg: "rgba(86, 148, 159, 0.14)",
-    highlightBg: "rgba(234, 157, 52, 0.22)",
+    windowBg: "#ffffff",
+    topbarBg: "#ffffff",
+    sidebarBg: "#f8f9fa",
+    pillBg: "#f1f3f5",
+    text: "#000000",
+    muted: "#5f6672",
+    border: "#eceef2",
+    accent: "#11131b",
+    rowActiveBg: "rgba(0, 0, 0, 0.06)",
+    highlightBg: "#fff3b0",
+    arrowBg: "#ffffff",
+  },
+  "pure-dark": {
+    id: "pure-dark",
+    label: "Pure Dark",
+    isDark: true,
+    windowBg: "#0e1117",
+    topbarBg: "#0e1117",
+    sidebarBg: "#131720",
+    pillBg: "#1c2230",
+    text: "#f3f5f8",
+    muted: "#959eab",
+    border: "#222836",
+    accent: "#f3f5f8",
+    rowActiveBg: "rgba(255, 255, 255, 0.08)",
+    highlightBg: "#4a3f1a",
+    arrowBg: "#181d29",
   },
   "tokyo-night": {
     id: "tokyo-night",
-    label: "Tokyo Night",
+    label: "Tokyo Night (Omarchy)",
     isDark: true,
     windowBg: "#1a1b26",
     topbarBg: "#16161e",
     sidebarBg: "#16161e",
     pillBg: "#24283b",
-    inputBg: "#1f2335",
     text: "#c0caf5",
     muted: "#828bb8",
     border: "rgba(192, 202, 245, 0.12)",
     accent: "#7aa2f7",
-    accentText: "#16161e",
-    rowActiveBg: "rgba(122, 162, 247, 0.18)",
-    highlightBg: "rgba(224, 175, 104, 0.2)",
-  },
-  catppuccin: {
-    id: "catppuccin",
-    label: "Catppuccin Mocha",
-    isDark: true,
-    windowBg: "#1e1e2e",
-    topbarBg: "#181825",
-    sidebarBg: "#181825",
-    pillBg: "#313244",
-    inputBg: "#242536",
-    text: "#cdd6f4",
-    muted: "#9399b2",
-    border: "rgba(205, 214, 244, 0.12)",
-    accent: "#cba6f7",
-    accentText: "#181825",
-    rowActiveBg: "rgba(203, 166, 247, 0.18)",
-    highlightBg: "rgba(249, 226, 175, 0.18)",
+    rowActiveBg: "rgba(122, 162, 247, 0.16)",
+    highlightBg: "rgba(224, 175, 104, 0.24)",
+    arrowBg: "#24283b",
   },
 };
 
@@ -90,23 +91,23 @@ interface BookRow {
   name: string;
   usfm: string;
   chapters: number;
+  testament: "OT" | "NT";
   sampleId?: string;
 }
 
 const SIDEBAR_BOOKS: BookRow[] = [
-  { name: "Genesis", usfm: "GEN", chapters: 50, sampleId: "gen-1" },
-  { name: "Exodus", usfm: "EXO", chapters: 40 },
-  { name: "Psalms", usfm: "PSA", chapters: 150, sampleId: "psa-23" },
-  { name: "Proverbs", usfm: "PRO", chapters: 31 },
-  { name: "Isaiah", usfm: "ISA", chapters: 66 },
-  { name: "Matthew", usfm: "MAT", chapters: 28 },
-  { name: "Mark", usfm: "MRK", chapters: 16 },
-  { name: "Luke", usfm: "LUK", chapters: 24 },
-  { name: "John", usfm: "JHN", chapters: 21, sampleId: "jhn-3" },
-  { name: "Acts", usfm: "ACT", chapters: 28 },
-  { name: "Romans", usfm: "ROM", chapters: 16, sampleId: "rom-8" },
-  { name: "Hebrews", usfm: "HEB", chapters: 13 },
-  { name: "Revelation", usfm: "REV", chapters: 22 },
+  { name: "Genesis", usfm: "GEN", chapters: 50, testament: "OT", sampleId: "gen-1" },
+  { name: "Psalms", usfm: "PSA", chapters: 150, testament: "OT", sampleId: "psa-23" },
+  { name: "Proverbs", usfm: "PRO", chapters: 31, testament: "OT" },
+  { name: "Isaiah", usfm: "ISA", chapters: 66, testament: "OT" },
+  { name: "Matthew", usfm: "MAT", chapters: 28, testament: "NT" },
+  { name: "Mark", usfm: "MRK", chapters: 16, testament: "NT" },
+  { name: "Luke", usfm: "LUK", chapters: 24, testament: "NT" },
+  { name: "John", usfm: "JHN", chapters: 21, testament: "NT", sampleId: "jhn-3" },
+  { name: "Acts", usfm: "ACT", chapters: 28, testament: "NT" },
+  { name: "Romans", usfm: "ROM", chapters: 16, testament: "NT", sampleId: "rom-8" },
+  { name: "Philippians", usfm: "PHP", chapters: 4, testament: "NT" },
+  { name: "Revelation", usfm: "REV", chapters: 22, testament: "NT" },
 ];
 
 interface ChapterSample {
@@ -114,7 +115,7 @@ interface ChapterSample {
   book: string;
   usfm: string;
   chapter: number;
-  totalChapters: number;
+  heading: string;
   verses: { num: number; text: string; highlighted?: boolean }[];
 }
 
@@ -124,7 +125,7 @@ const SAMPLES: ChapterSample[] = [
     book: "John",
     usfm: "JHN",
     chapter: 3,
-    totalChapters: 21,
+    heading: "For God So Loved the World",
     verses: [
       {
         num: 14,
@@ -150,7 +151,7 @@ const SAMPLES: ChapterSample[] = [
     book: "Psalms",
     usfm: "PSA",
     chapter: 23,
-    totalChapters: 150,
+    heading: "The LORD Is My Shepherd",
     verses: [
       {
         num: 1,
@@ -176,7 +177,7 @@ const SAMPLES: ChapterSample[] = [
     book: "Romans",
     usfm: "ROM",
     chapter: 8,
-    totalChapters: 16,
+    heading: "More Than Conquerors",
     verses: [
       {
         num: 28,
@@ -198,7 +199,7 @@ const SAMPLES: ChapterSample[] = [
     book: "Genesis",
     usfm: "GEN",
     chapter: 1,
-    totalChapters: 50,
+    heading: "The Creation",
     verses: [
       {
         num: 1,
@@ -222,44 +223,28 @@ const SAMPLES: ChapterSample[] = [
 ];
 
 export function SelahAppShowcase() {
-  const [themeId, setThemeId] = useState<ThemeId>("rose-pine");
+  const [themeId, setThemeId] = useState<ThemeId>("pure-light");
   const [sampleIdx, setSampleIdx] = useState(0);
-  const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [zenMode, setZenMode] = useState(false);
-  const [paragraphMode, setParagraphMode] = useState(true);
+  const [otOpen, setOtOpen] = useState(false);
+  const [ntOpen, setNtOpen] = useState(true);
   const [fontSize, setFontSize] = useState(18);
+  const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
 
   const theme = THEMES[themeId];
   const sample = SAMPLES[sampleIdx] ?? SAMPLES[0];
 
-  const filteredVerses = query.trim()
-    ? sample.verses.filter(
-        (v) =>
-          v.text.toLowerCase().includes(query.trim().toLowerCase()) ||
-          `${sample.book} ${sample.chapter}:${v.num}`
-            .toLowerCase()
-            .includes(query.trim().toLowerCase())
-      )
-    : sample.verses;
-
-  const showSidebar = sidebarOpen && !zenMode;
-
-  const startCh = Math.max(1, sample.chapter - 4);
-  const endCh = Math.min(sample.totalChapters, startCh + 8);
-  const chapterStrip = Array.from(
-    { length: endCh - startCh + 1 },
-    (_, i) => startCh + i
-  );
-
   const stepSample = (delta: number) => {
     setSampleIdx((i) => (i + delta + SAMPLES.length) % SAMPLES.length);
-    setQuery("");
+    setSelectedVerse(null);
   };
+
+  const otBooks = SIDEBAR_BOOKS.filter((b) => b.testament === "OT");
+  const ntBooks = SIDEBAR_BOOKS.filter((b) => b.testament === "NT");
 
   return (
     <div className="mx-auto w-full max-w-[1160px] px-4 sm:px-6">
-      {/* Real GTK4 + libadwaita Selah desktop window */}
+      {/* Native GTK4 + libadwaita Selah v2 desktop window */}
       <div
         className="overflow-hidden rounded-[12px] border shadow-[0_32px_90px_-24px_rgba(17,19,27,0.42)] transition-colors duration-200"
         style={{
@@ -268,16 +253,16 @@ export function SelahAppShowcase() {
           color: theme.text,
         }}
       >
-        {/* Top Header Bar (matches crates/selah-app/src/ui.rs) */}
+        {/* Minimal 5-Control Topbar (matches crates/selah-app/src/ui/mod.rs) */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 text-xs transition-colors duration-200"
+          className="flex items-center justify-between gap-2 border-b px-3 py-2 text-xs transition-colors duration-200"
           style={{
             backgroundColor: theme.topbarBg,
             borderColor: theme.border,
           }}
         >
-          <div className="flex items-center gap-1">
-            <span className="mr-1 inline-flex items-center justify-center">
+          <div className="flex items-center gap-1.5">
+            <span className="mr-0.5 inline-flex items-center justify-center">
               <SelahLogo
                 variant={theme.isDark ? "inverted" : "brand"}
                 className="h-5 w-5 shrink-0"
@@ -285,10 +270,7 @@ export function SelahAppShowcase() {
             </span>
             <button
               type="button"
-              onClick={() => {
-                setZenMode(false);
-                setSidebarOpen((v) => !v);
-              }}
+              onClick={() => setSidebarOpen((v) => !v)}
               aria-label="Toggle sidebar"
               title="Toggle Sidebar (Ctrl+B)"
               className="rounded-md p-1.5 transition-colors hover:bg-black/5"
@@ -298,229 +280,301 @@ export function SelahAppShowcase() {
             </button>
             <button
               type="button"
-              onClick={() => stepSample(-1)}
-              aria-label="Previous chapter"
-              title="Previous Chapter ([)"
-              className="rounded-md p-1.5 transition-colors hover:bg-black/5"
-              style={{ color: theme.muted }}
-            >
-              <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
               onClick={() => stepSample(1)}
-              className="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors"
               style={{
                 backgroundColor: theme.pillBg,
                 color: theme.text,
               }}
-              title="Switch chapter preview"
+              title="Book & Chapter Picker"
             >
-              {sample.book} {sample.chapter} ▾
+              <span>
+                {sample.book} {sample.chapter}
+              </span>
+              <ChevronDown className="h-3 w-3 opacity-60" strokeWidth={2} />
             </button>
-            <button
-              type="button"
-              onClick={() => stepSample(1)}
-              aria-label="Next chapter"
-              title="Next Chapter (])"
-              className="rounded-md p-1.5 transition-colors hover:bg-black/5"
-              style={{ color: theme.muted }}
-            >
-              <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
-          </div>
-
-          <div
-            className="flex min-w-[180px] max-w-[300px] flex-1 items-center gap-2 rounded-md border px-2.5 py-1"
-            style={{
-              backgroundColor: theme.inputBg,
-              borderColor: theme.border,
-            }}
-          >
-            <Search
-              className="h-3.5 w-3.5 shrink-0"
-              strokeWidth={1.75}
-              style={{ color: theme.muted }}
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search Scripture (/)…"
-              aria-label="Search Scripture"
-              className="w-full bg-transparent text-xs outline-none placeholder:text-current placeholder:opacity-60"
-              style={{ color: theme.text }}
-            />
           </div>
 
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                setFontSize((s) => (s >= 21 ? 16 : s + 1))
+              }
+              aria-label="Appearance and custom fonts"
+              title="Appearance & Custom Fonts (Aa)"
+              className="rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-black/5"
+              style={{ color: theme.text }}
+            >
+              Aa
+            </button>
             <span
-              className="rounded-md px-2 py-1 font-mono text-[11px] font-medium"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium"
               style={{ backgroundColor: theme.pillBg, color: theme.text }}
+              title="Versions & Languages (YouVersion API)"
             >
-              BSB
+              <Globe className="h-3 w-3 opacity-70" strokeWidth={1.75} />
+              <span>BSB</span>
             </span>
-            <button
-              type="button"
-              onClick={() => setFontSize((s) => Math.max(14, s - 1))}
-              aria-label="Smaller text"
-              title="Smaller Text (Ctrl+-)"
-              className="rounded-md px-1.5 py-1 text-xs font-medium transition-colors hover:bg-black/5"
-              style={{ color: theme.muted }}
-            >
-              A-
-            </button>
-            <button
-              type="button"
-              onClick={() => setFontSize((s) => Math.min(22, s + 1))}
-              aria-label="Larger text"
-              title="Larger Text (Ctrl++)"
-              className="rounded-md px-1.5 py-1 text-xs font-medium transition-colors hover:bg-black/5"
-              style={{ color: theme.muted }}
-            >
-              A+
-            </button>
-            <button
-              type="button"
-              onClick={() => setParagraphMode((v) => !v)}
-              aria-label="Toggle paragraph or verse-per-line mode"
-              title="Toggle Paragraph / Verse-per-line Mode"
-              className="rounded-md px-2 py-1 text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: paragraphMode ? "transparent" : theme.pillBg,
-                color: paragraphMode ? theme.muted : theme.text,
-              }}
-            >
-              ¶
-            </button>
-            <button
-              type="button"
-              onClick={() => setZenMode((v) => !v)}
-              aria-label="Toggle Zen mode"
-              title="Zen Focus Mode (z)"
-              className="rounded-md p-1.5 transition-colors hover:bg-black/5"
-              style={{ color: zenMode ? theme.accent : theme.muted }}
-            >
-              {zenMode ? (
-                <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-              ) : (
-                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-              )}
-            </button>
             <span
-              aria-hidden="true"
-              className="hidden rounded-md px-1.5 py-1 text-xs sm:inline-flex"
+              className="rounded-md p-1.5"
               style={{ color: theme.muted }}
+              title="Search Modal (Ctrl+K or /)"
             >
-              <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </span>
+            <span
+              className="hidden rounded-md p-1.5 sm:inline-flex"
+              style={{ color: theme.muted }}
+              title="Audio Bible"
+            >
+              <Volume2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </span>
+            <span
+              className="hidden rounded-md p-1.5 sm:inline-flex"
+              style={{ color: theme.muted }}
+              title="More (Verse of the Day, Zen, Shortcuts)"
+            >
+              <MoreHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} />
             </span>
           </div>
         </div>
 
-        {/* Main Split Area: Left Books Sidebar + Right Scripture Canvas */}
-        <div className="flex min-h-[480px] sm:min-h-[540px]">
-          {showSidebar && (
+        {/* Main Split Area: Rasmic-inspired Sidebar + Centered Scripture Canvas */}
+        <div className="flex min-h-[490px] sm:min-h-[550px]">
+          {sidebarOpen && (
             <aside
-              className="hidden w-[244px] shrink-0 flex-col border-r transition-colors duration-200 md:flex"
+              className="hidden w-[252px] shrink-0 flex-col border-r transition-colors duration-200 md:flex"
               style={{
                 backgroundColor: theme.sidebarBg,
                 borderColor: theme.border,
               }}
             >
-              <div
-                className="px-4 pb-1 pt-3 text-[11px] font-medium"
-                style={{ color: theme.muted }}
-              >
-                Books
-              </div>
-              <div className="flex-1 overflow-y-auto px-2 pb-3">
-                {SIDEBAR_BOOKS.map((book) => {
-                  const active = book.usfm === sample.usfm;
-                  const interactiveIdx = book.sampleId
-                    ? SAMPLES.findIndex((s) => s.id === book.sampleId)
-                    : -1;
-                  return (
-                    <button
-                      key={book.usfm}
-                      type="button"
-                      onClick={() => {
-                        if (interactiveIdx >= 0) {
-                          setSampleIdx(interactiveIdx);
-                          setQuery("");
-                        }
-                      }}
-                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition-colors duration-150 ${
-                        interactiveIdx >= 0
-                          ? "cursor-pointer"
-                          : "cursor-default opacity-75"
-                      }`}
-                      style={{
-                        backgroundColor: active
-                          ? theme.rowActiveBg
-                          : "transparent",
-                        color: active ? theme.text : theme.muted,
-                        fontWeight: active ? 500 : 400,
-                      }}
+              {/* Study Section */}
+              <div className="px-3 pt-3">
+                <div
+                  className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em]"
+                  style={{ color: theme.muted }}
+                >
+                  Study
+                </div>
+                <div className="space-y-0.5 text-xs">
+                  {[
+                    { icon: Bookmark, label: "Bookmarks", count: "4" },
+                    { icon: Highlighter, label: "Highlights", count: "12" },
+                    { icon: StickyNote, label: "Notes", count: "3" },
+                    { icon: Clock, label: "History", count: "8" },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between rounded-md px-2 py-1.5"
+                      style={{ color: theme.muted }}
                     >
-                      <span>{book.name}</span>
-                      <span className="font-mono text-[11px] tabular-nums opacity-75">
-                        {book.chapters}
+                      <span className="inline-flex items-center gap-2">
+                        <item.icon className="h-3.5 w-3.5 opacity-80" strokeWidth={1.75} />
+                        <span>{item.label}</span>
                       </span>
-                    </button>
-                  );
-                })}
+                      <span className="font-mono text-[10px] tabular-nums opacity-70">
+                        {item.count}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Collapsible Old & New Testament Books */}
+              <div className="mt-3 flex-1 overflow-y-auto px-3 pb-3">
+                <div
+                  className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em]"
+                  style={{ color: theme.muted }}
+                >
+                  Books
+                </div>
+
+                {/* Old Testament Accordion */}
+                <button
+                  type="button"
+                  onClick={() => setOtOpen((v) => !v)}
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium"
+                  style={{ color: theme.text }}
+                >
+                  <span>Old Testament</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] opacity-60">
+                    39
+                    <ChevronDown
+                      className={`h-3 w-3 transition-transform ${otOpen ? "rotate-0" : "-rotate-90"}`}
+                    />
+                  </span>
+                </button>
+                {otOpen && (
+                  <div className="mb-1 space-y-0.5 pl-1">
+                    {otBooks.map((book) => {
+                      const active = book.usfm === sample.usfm;
+                      const idx = book.sampleId
+                        ? SAMPLES.findIndex((s) => s.id === book.sampleId)
+                        : -1;
+                      return (
+                        <button
+                          key={book.usfm}
+                          type="button"
+                          onClick={() => {
+                            if (idx >= 0) {
+                              setSampleIdx(idx);
+                              setSelectedVerse(null);
+                            }
+                          }}
+                          className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs ${
+                            idx >= 0 ? "cursor-pointer" : "cursor-default opacity-65"
+                          }`}
+                          style={{
+                            backgroundColor: active ? theme.rowActiveBg : "transparent",
+                            color: active ? theme.text : theme.muted,
+                            fontWeight: active ? 500 : 400,
+                          }}
+                        >
+                          <span>{book.name}</span>
+                          <span className="font-mono text-[10px] tabular-nums opacity-60">
+                            {book.chapters}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* New Testament Accordion */}
+                <button
+                  type="button"
+                  onClick={() => setNtOpen((v) => !v)}
+                  className="mt-1 flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium"
+                  style={{ color: theme.text }}
+                >
+                  <span>New Testament</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] opacity-60">
+                    27
+                    <ChevronDown
+                      className={`h-3 w-3 transition-transform ${ntOpen ? "rotate-0" : "-rotate-90"}`}
+                    />
+                  </span>
+                </button>
+                {ntOpen && (
+                  <div className="space-y-0.5 pl-1">
+                    {ntBooks.map((book) => {
+                      const active = book.usfm === sample.usfm;
+                      const idx = book.sampleId
+                        ? SAMPLES.findIndex((s) => s.id === book.sampleId)
+                        : -1;
+                      return (
+                        <button
+                          key={book.usfm}
+                          type="button"
+                          onClick={() => {
+                            if (idx >= 0) {
+                              setSampleIdx(idx);
+                              setSelectedVerse(null);
+                            }
+                          }}
+                          className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-xs ${
+                            idx >= 0 ? "cursor-pointer" : "cursor-default opacity-65"
+                          }`}
+                          style={{
+                            backgroundColor: active ? theme.rowActiveBg : "transparent",
+                            color: active ? theme.text : theme.muted,
+                            fontWeight: active ? 500 : 400,
+                          }}
+                        >
+                          <span>{book.name}</span>
+                          <span className="font-mono text-[10px] tabular-nums opacity-60">
+                            {book.chapters}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </aside>
           )}
 
-          {/* Reading Canvas (adw::Clamp 720px centered) */}
-          <main className="flex-1 overflow-y-auto px-6 py-8 text-left sm:px-12 sm:py-10">
-            <div className="mx-auto max-w-[720px]">
-              <h3
-                className="font-serif-scripture text-[28px] font-medium tracking-tight sm:text-[32px]"
-                style={{ color: theme.text }}
-              >
-                {sample.book} {sample.chapter}
-              </h3>
+          {/* Reading Canvas with Floating Vertically-Centered Prev / Next Arrows */}
+          <main className="relative flex-1 overflow-y-auto px-10 py-10 text-left sm:px-16 sm:py-12">
+            {/* Floating Left Arrow */}
+            <button
+              type="button"
+              onClick={() => stepSample(-1)}
+              aria-label="Previous chapter"
+              title="Previous Chapter ([)"
+              className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm transition-transform hover:scale-105 sm:inline-flex"
+              style={{
+                backgroundColor: theme.arrowBg,
+                borderColor: theme.border,
+                color: theme.muted,
+              }}
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+            </button>
 
-              {/* Chapter Quick-Strip (matches ui.rs FlowBox) */}
-              <div className="mt-3 flex flex-wrap gap-1">
-                {chapterStrip.map((c) => {
-                  const isCurrent = c === sample.chapter;
-                  return (
-                    <span
-                      key={c}
-                      className="inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs font-medium tabular-nums"
-                      style={{
-                        backgroundColor: isCurrent
-                          ? theme.accent
-                          : "transparent",
-                        color: isCurrent ? theme.accentText : theme.muted,
-                      }}
-                    >
-                      {c}
-                    </span>
-                  );
-                })}
+            {/* Floating Right Arrow */}
+            <button
+              type="button"
+              onClick={() => stepSample(1)}
+              aria-label="Next chapter"
+              title="Next Chapter (])"
+              className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border shadow-sm transition-transform hover:scale-105 sm:inline-flex"
+              style={{
+                backgroundColor: theme.arrowBg,
+                borderColor: theme.border,
+                color: theme.muted,
+              }}
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+
+            <div className="mx-auto max-w-[660px]">
+              {/* Centered Book Title + Hairline Rule */}
+              <div className="text-center">
+                <h3
+                  className="font-serif-scripture text-[28px] font-semibold tracking-tight sm:text-[32px]"
+                  style={{ color: theme.text }}
+                >
+                  {sample.book}
+                </h3>
+                <div
+                  className="mx-auto mt-2.5 h-[2px] w-10 rounded-full"
+                  style={{ backgroundColor: theme.border }}
+                />
               </div>
 
-              {/* Scripture Text in Literata */}
-              {filteredVerses.length === 0 ? (
-                <p
-                  className="mt-6 text-sm"
-                  style={{ color: theme.muted }}
+              {/* Section Heading */}
+              <p
+                className="mt-7 font-serif-scripture text-sm font-semibold"
+                style={{ color: theme.text }}
+              >
+                {sample.heading}
+              </p>
+
+              {/* Flowing Scripture Paragraph with Drop-Cap Chapter Number */}
+              <div
+                className="mt-3 font-serif-scripture leading-[1.85]"
+                style={{ fontSize: `${fontSize}px`, color: theme.text }}
+              >
+                <span
+                  className="float-left mr-2.5 mt-1 font-sans text-[44px] font-semibold leading-[0.85] tabular-nums"
+                  style={{ color: theme.muted, opacity: 0.45 }}
                 >
-                  No verses match in {sample.book} {sample.chapter}.
-                </p>
-              ) : paragraphMode ? (
-                <p
-                  className="mt-6 font-serif-scripture leading-[1.82]"
-                  style={{ fontSize: `${fontSize}px`, color: theme.text }}
-                >
-                  {filteredVerses.map((v, idx) => (
+                  {sample.chapter}
+                </span>
+                {sample.verses.map((v, idx) => {
+                  const isSelected = selectedVerse === v.num;
+                  return (
                     <span
                       key={v.num}
-                      className="rounded px-0.5 py-0.5 transition-colors duration-150"
+                      onClick={() =>
+                        setSelectedVerse(isSelected ? null : v.num)
+                      }
+                      className={`cursor-pointer rounded px-0.5 py-0.5 transition-colors duration-150 ${
+                        isSelected ? "underline decoration-dotted underline-offset-4" : ""
+                      }`}
                       style={{
                         backgroundColor: v.highlighted
                           ? theme.highlightBg
@@ -534,34 +588,35 @@ export function SelahAppShowcase() {
                         {v.num}
                       </sup>
                       {v.text}
-                      {idx < filteredVerses.length - 1 ? " " : ""}
+                      {idx < sample.verses.length - 1 ? " " : ""}
                     </span>
-                  ))}
-                </p>
-              ) : (
+                  );
+                })}
+              </div>
+
+              {/* Cursor-Anchored Selection Bar Hint when a verse is clicked */}
+              {selectedVerse !== null && (
                 <div
-                  className="mt-6 space-y-3 font-serif-scripture leading-[1.78]"
-                  style={{ fontSize: `${fontSize}px`, color: theme.text }}
+                  className="mt-5 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs shadow-sm"
+                  style={{
+                    backgroundColor: theme.arrowBg,
+                    borderColor: theme.border,
+                    color: theme.text,
+                  }}
                 >
-                  {filteredVerses.map((v) => (
-                    <p
-                      key={v.num}
-                      className="rounded-md px-2 py-1 transition-colors duration-150"
-                      style={{
-                        backgroundColor: v.highlighted
-                          ? theme.highlightBg
-                          : "transparent",
-                      }}
-                    >
-                      <sup
-                        className="mr-2 font-sans text-[11px] font-medium tabular-nums"
-                        style={{ color: theme.muted }}
-                      >
-                        {v.num}
-                      </sup>
-                      {v.text}
-                    </p>
-                  ))}
+                  <span className="font-mono text-[11px]" style={{ color: theme.muted }}>
+                    {sample.book} {sample.chapter}:{selectedVerse}
+                  </span>
+                  <span className="h-3 w-px" style={{ backgroundColor: theme.border }} />
+                  {["#4CAF50", "#9C27B0", "#FFC107", "#2196F3", "#FF9800", "#E91E63"].map(
+                    (swatch) => (
+                      <span
+                        key={swatch}
+                        className="h-3.5 w-3.5 rounded-full"
+                        style={{ backgroundColor: swatch }}
+                      />
+                    )
+                  )}
                 </div>
               )}
             </div>
@@ -569,7 +624,7 @@ export function SelahAppShowcase() {
         </div>
       </div>
 
-      {/* Quiet Omarchy theme switcher outside the app window */}
+      {/* Quiet Theme Switcher outside the app window */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {(Object.keys(THEMES) as ThemeId[]).map((id) => {
           const t = THEMES[id];

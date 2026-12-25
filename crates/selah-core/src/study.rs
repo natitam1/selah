@@ -1,4 +1,5 @@
-//! Local SQLite WAL study database for highlights, notes, bookmarks, and reading preferences.
+//! Local SQLite WAL study database for highlights, notes, bookmarks, reading history,
+//! downloaded YouVersion versions, and typography/theme preferences.
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -6,30 +7,41 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use chrono::Utc;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-/// Highlight swatch names mapped dynamically onto the active Omarchy theme palette.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Six pastel highlight colors inspired by YouVersion's calm reading palette.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum HighlightColor {
-    Yellow,
     Green,
+    Purple,
+    Yellow,
     Blue,
-    Magenta,
     Orange,
+    Pink,
 }
 
 impl HighlightColor {
+    pub const ALL: [Self; 6] = [
+        Self::Green,
+        Self::Purple,
+        Self::Yellow,
+        Self::Blue,
+        Self::Orange,
+        Self::Pink,
+    ];
+
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Yellow => "yellow",
             Self::Green => "green",
+            Self::Purple => "purple",
+            Self::Yellow => "yellow",
             Self::Blue => "blue",
-            Self::Magenta => "magenta",
             Self::Orange => "orange",
+            Self::Pink => "pink",
         }
     }
 
@@ -37,10 +49,48 @@ impl HighlightColor {
     pub fn parse(s: &str) -> Self {
         match s {
             "green" => Self::Green,
+            "purple" | "magenta" => Self::Purple,
             "blue" => Self::Blue,
-            "magenta" => Self::Magenta,
             "orange" => Self::Orange,
+            "pink" => Self::Pink,
             _ => Self::Yellow,
+        }
+    }
+
+    /// Soft pastel background hex for inline Scripture highlighting.
+    #[must_use]
+    pub fn fill_hex(self, dark: bool) -> &'static str {
+        if dark {
+            match self {
+                Self::Green => "#1F4B2C",
+                Self::Purple => "#3E2659",
+                Self::Yellow => "#4E4518",
+                Self::Blue => "#1D3B5C",
+                Self::Orange => "#523218",
+                Self::Pink => "#54243D",
+            }
+        } else {
+            match self {
+                Self::Green => "#C6F6D5",
+                Self::Purple => "#E9D5FF",
+                Self::Yellow => "#FEF08A",
+                Self::Blue => "#BAE6FD",
+                Self::Orange => "#FED7AA",
+                Self::Pink => "#FBCFE8",
+            }
+        }
+    }
+
+    /// Vibrant swatch dot hex for the floating highlight picker.
+    #[must_use]
+    pub fn swatch_hex(self) -> &'static str {
+        match self {
+            Self::Green => "#86EFAC",
+            Self::Purple => "#C084FC",
+            Self::Yellow => "#FDE047",
+            Self::Blue => "#7DD3FC",
+            Self::Orange => "#FDBA74",
+            Self::Pink => "#F9A8D4",
         }
     }
 }
@@ -76,22 +126,48 @@ pub struct Bookmark {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HistoryEntry {
+    pub usfm: String,
+    pub label: String,
+    pub visited_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DownloadedVersion {
+    pub bible_id: u32,
+    pub abbreviation: String,
+    pub title: String,
+    pub language_tag: String,
+    pub copyright: String,
+    pub has_audio: bool,
+    pub downloaded_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReadingPreferences {
     pub last_usfm: String,
     pub font_size: u16,
+    pub font_family: String,
+    pub line_spacing: u16,
     pub paragraph_mode: bool,
     pub red_letter: bool,
     pub active_bible_id: String,
+    pub active_language: String,
+    pub theme_mode: String,
 }
 
 impl Default for ReadingPreferences {
     fn default() -> Self {
         Self {
             last_usfm: "JHN.3".to_string(),
-            font_size: 18,
-            paragraph_mode: false,
+            font_size: 19,
+            font_family: "Literata".to_string(),
+            line_spacing: 175,
+            paragraph_mode: true,
             red_letter: true,
             active_bible_id: "local:BSB".to_string(),
+            active_language: "en".to_string(),
+            theme_mode: "pure_light".to_string(),
         }
     }
 }
@@ -154,6 +230,30 @@ impl StudyStore {
              CREATE TABLE IF NOT EXISTS reading_state (
                  key TEXT PRIMARY KEY,
                  value TEXT NOT NULL
+             );
+
+             CREATE TABLE IF NOT EXISTS reading_history (
+                 usfm TEXT PRIMARY KEY,
+                 label TEXT NOT NULL,
+                 visited_at INTEGER NOT NULL
+             );
+
+             CREATE TABLE IF NOT EXISTS downloaded_versions (
+                 bible_id INTEGER PRIMARY KEY,
+                 abbreviation TEXT NOT NULL,
+                 title TEXT NOT NULL,
+                 language_tag TEXT NOT NULL,
+                 copyright TEXT NOT NULL,
+                 has_audio INTEGER NOT NULL DEFAULT 0,
+                 downloaded_at INTEGER NOT NULL
+             );
+
+             CREATE TABLE IF NOT EXISTS downloaded_chapters (
+                 bible_id INTEGER NOT NULL,
+                 usfm TEXT NOT NULL,
+                 html TEXT NOT NULL,
+                 cached_at INTEGER NOT NULL,
+                 PRIMARY KEY (bible_id, usfm)
              );",
         )?;
 
@@ -194,6 +294,31 @@ impl StudyStore {
         self.conn
             .execute("DELETE FROM highlights WHERE usfm = ?1", params![usfm])?;
         Ok(())
+    }
+
+    /// Lists all highlights newest first.
+    pub fn list_highlights(&self) -> Result<Vec<Highlight>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, usfm, bible_id, color, remote_id, created_at, updated_at
+             FROM highlights ORDER BY updated_at DESC",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            let color_s: String = row.get(3)?;
+            Ok(Highlight {
+                id: row.get(0)?,
+                usfm: row.get(1)?,
+                bible_id: row.get(2)?,
+                color: HighlightColor::parse(&color_s),
+                remote_id: row.get(4)?,
+                created_at: row.get(5)?,
+                updated_at: row.get(6)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
     }
 
     /// Returns a map of `verse_usfm -> HighlightColor` for a chapter prefix (e.g. `JHN.3.`).
@@ -311,6 +436,131 @@ impl StudyStore {
         Ok(out)
     }
 
+    /// Records a chapter visit in reading history (keeps most recent 50 entries).
+    pub fn record_history(&self, usfm: &str, label: &str) -> Result<()> {
+        let now = Utc::now().timestamp();
+        self.conn.execute(
+            "INSERT INTO reading_history (usfm, label, visited_at)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(usfm) DO UPDATE SET
+                 label = excluded.label,
+                 visited_at = excluded.visited_at",
+            params![usfm, label, now],
+        )?;
+        Ok(())
+    }
+
+    /// Lists recent chapter visits newest first.
+    pub fn list_history(&self, limit: usize) -> Result<Vec<HistoryEntry>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT usfm, label, visited_at FROM reading_history
+             ORDER BY visited_at DESC LIMIT ?1",
+        )?;
+        let rows = stmt.query_map(params![limit as i64], |row| {
+            Ok(HistoryEntry {
+                usfm: row.get(0)?,
+                label: row.get(1)?,
+                visited_at: row.get(2)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    /// Marks a YouVersion Bible version as downloaded/pinned for offline access.
+    pub fn save_downloaded_version(&self, ver: &DownloadedVersion) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO downloaded_versions
+             (bible_id, abbreviation, title, language_tag, copyright, has_audio, downloaded_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+             ON CONFLICT(bible_id) DO UPDATE SET
+                 abbreviation = excluded.abbreviation,
+                 title = excluded.title,
+                 language_tag = excluded.language_tag,
+                 copyright = excluded.copyright,
+                 has_audio = excluded.has_audio,
+                 downloaded_at = excluded.downloaded_at",
+            params![
+                ver.bible_id,
+                ver.abbreviation,
+                ver.title,
+                ver.language_tag,
+                ver.copyright,
+                i32::from(ver.has_audio),
+                ver.downloaded_at
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Lists all downloaded/saved YouVersion versions.
+    pub fn list_downloaded_versions(&self) -> Result<Vec<DownloadedVersion>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT bible_id, abbreviation, title, language_tag, copyright, has_audio, downloaded_at
+             FROM downloaded_versions ORDER BY downloaded_at DESC",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            let has_audio: i32 = row.get(5)?;
+            Ok(DownloadedVersion {
+                bible_id: row.get(0)?,
+                abbreviation: row.get(1)?,
+                title: row.get(2)?,
+                language_tag: row.get(3)?,
+                copyright: row.get(4)?,
+                has_audio: has_audio != 0,
+                downloaded_at: row.get(6)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    /// Removes a downloaded YouVersion version and its cached chapters.
+    pub fn remove_downloaded_version(&self, bible_id: u32) -> Result<()> {
+        self.conn.execute(
+            "DELETE FROM downloaded_chapters WHERE bible_id = ?1",
+            params![bible_id],
+        )?;
+        self.conn.execute(
+            "DELETE FROM downloaded_versions WHERE bible_id = ?1",
+            params![bible_id],
+        )?;
+        Ok(())
+    }
+
+    /// Caches a downloaded chapter's HTML for offline reading.
+    pub fn save_downloaded_chapter(&self, bible_id: u32, usfm: &str, html: &str) -> Result<()> {
+        let now = Utc::now().timestamp();
+        self.conn.execute(
+            "INSERT INTO downloaded_chapters (bible_id, usfm, html, cached_at)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(bible_id, usfm) DO UPDATE SET
+                 html = excluded.html,
+                 cached_at = excluded.cached_at",
+            params![bible_id, usfm, html, now],
+        )?;
+        Ok(())
+    }
+
+    /// Retrieves a locally cached chapter's HTML if available.
+    pub fn get_downloaded_chapter(&self, bible_id: u32, usfm: &str) -> Result<Option<String>> {
+        let res = self
+            .conn
+            .query_row(
+                "SELECT html FROM downloaded_chapters WHERE bible_id = ?1 AND usfm = ?2",
+                params![bible_id, usfm],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(res)
+    }
+
     /// Loads reading preferences with sane defaults.
     pub fn load_preferences(&self) -> Result<ReadingPreferences> {
         let mut prefs = ReadingPreferences::default();
@@ -324,26 +574,38 @@ impl StudyStore {
                 "last_usfm" => prefs.last_usfm = v,
                 "font_size" => {
                     if let Ok(sz) = v.parse::<u16>() {
-                        prefs.font_size = sz.clamp(12, 36);
+                        prefs.font_size = sz.clamp(13, 36);
+                    }
+                }
+                "font_family" if !v.trim().is_empty() => prefs.font_family = v,
+                "line_spacing" => {
+                    if let Ok(ls) = v.parse::<u16>() {
+                        prefs.line_spacing = ls.clamp(130, 220);
                     }
                 }
                 "paragraph_mode" => prefs.paragraph_mode = v == "true",
                 "red_letter" => prefs.red_letter = v == "true",
                 "active_bible_id" => prefs.active_bible_id = v,
+                "active_language" if !v.trim().is_empty() => prefs.active_language = v,
+                "theme_mode" if !v.trim().is_empty() => prefs.theme_mode = v,
                 _ => {}
             }
         }
         Ok(prefs)
     }
 
-    /// Saves reading preferences atomically inside a transaction.
+    /// Saves reading preferences atomically.
     pub fn save_preferences(&self, prefs: &ReadingPreferences) -> Result<()> {
         let pairs = [
             ("last_usfm", prefs.last_usfm.clone()),
             ("font_size", prefs.font_size.to_string()),
+            ("font_family", prefs.font_family.clone()),
+            ("line_spacing", prefs.line_spacing.to_string()),
             ("paragraph_mode", prefs.paragraph_mode.to_string()),
             ("red_letter", prefs.red_letter.to_string()),
             ("active_bible_id", prefs.active_bible_id.clone()),
+            ("active_language", prefs.active_language.clone()),
+            ("theme_mode", prefs.theme_mode.clone()),
         ];
         for (k, v) in pairs {
             self.conn.execute(
@@ -394,17 +656,18 @@ mod tests {
     use tempfile::tempdir;
 
     #[test]
-    fn study_store_roundtrips_highlights_notes_bookmarks_and_export() {
+    fn study_store_roundtrips_highlights_notes_bookmarks_history_and_downloads() {
         let dir = tempdir().expect("tempdir");
         let store = StudyStore::open_path(&dir.path().join("study.sqlite")).expect("open");
 
         store
-            .set_highlight("JHN.3.16", "local:BSB", HighlightColor::Yellow)
+            .set_highlight("JHN.3.16", "local:BSB", HighlightColor::Green)
             .expect("highlight");
         let ch = store
             .chapter_highlights("JHN.3.")
             .expect("chapter highlights");
-        assert_eq!(ch.get("JHN.3.16"), Some(&HighlightColor::Yellow));
+        assert_eq!(ch.get("JHN.3.16"), Some(&HighlightColor::Green));
+        assert_eq!(store.list_highlights().expect("all hl").len(), 1);
 
         let note = store
             .add_note("JHN.3.16", "local:BSB", "Core gospel promise.")
@@ -417,6 +680,35 @@ mod tests {
                 .expect("bm on")
         );
         assert_eq!(store.list_bookmarks().expect("bms").len(), 1);
+
+        store
+            .record_history("PHP.1", "Philippians 1")
+            .expect("hist");
+        assert_eq!(store.list_history(10).expect("list hist").len(), 1);
+
+        store
+            .save_downloaded_version(&DownloadedVersion {
+                bible_id: 12,
+                abbreviation: "ASV".into(),
+                title: "American Standard Version".into(),
+                language_tag: "en".into(),
+                copyright: "Public Domain".into(),
+                has_audio: true,
+                downloaded_at: 100,
+            })
+            .expect("save ver");
+        store
+            .save_downloaded_chapter(12, "JHN.3", "<div class=\"p\">Test</div>")
+            .expect("save ch");
+        assert_eq!(
+            store
+                .get_downloaded_chapter(12, "JHN.3")
+                .expect("get ch")
+                .as_deref(),
+            Some("<div class=\"p\">Test</div>")
+        );
+        store.remove_downloaded_version(12).expect("rm ver");
+        assert!(store.list_downloaded_versions().expect("vers").is_empty());
 
         let export_path = dir.path().join("notes.md");
         store.export_markdown_atomic(&export_path).expect("export");

@@ -5,5 +5,8 @@ pub mod study;
 pub mod usfm;
 
 pub use bible::{BibleMeta, BookInfo, OfflineBible, Passage, SearchHit, Verse, VotdEntry};
-pub use study::{Bookmark, Highlight, HighlightColor, Note, ReadingPreferences, StudyStore};
+pub use study::{
+    Bookmark, DownloadedVersion, Highlight, HighlightColor, HistoryEntry, Note, ReadingPreferences,
+    StudyStore,
+};
 pub use usfm::{CanonicalBook, PassageRef, UsfmError, parse_reference};

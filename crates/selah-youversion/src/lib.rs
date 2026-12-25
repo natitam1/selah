@@ -1,17 +1,21 @@
-//! Official YouVersion Platform REST API v1 client with strict Cache-Control compliance
-//! and Linux Secret Service (oo7) key storage.
+//! Official YouVersion Platform REST API v1 client with strict Cache-Control compliance,
+//! structured HTML passage parsing, Audio Bibles, and Linux Secret Service (oo7) key storage.
 
 pub mod cache;
 pub mod client;
+pub mod html_parser;
 pub mod keyring;
 pub mod types;
 
 pub use client::{DEFAULT_BASE_URL, YouVersionClient, YouVersionError};
+pub use html_parser::parse_youversion_html;
 pub use keyring::{
     AppKeySource, bundled_app_key, delete_app_key, load_app_key, load_app_key_with_source,
     save_app_key,
 };
 pub use types::{
-    BibleMetadata, BibleSummary, BiblesPage, PassageResponse, SearchVerseHit, SearchVersesResponse,
-    VotdResponse,
+    AudioBibleSummary, AudioBiblesPage, AudioChapterResponse, AudioPlaybackSource, BibleBook,
+    BibleBooksResponse, BibleChapterRef, BibleMetadata, BibleSummary, BiblesPage, ChapterBlock,
+    ChapterDocument, LanguageItem, LanguagesPage, PassageResponse, SearchVerseHit,
+    SearchVersesResponse, VerseSpan, VotdResponse,
 };

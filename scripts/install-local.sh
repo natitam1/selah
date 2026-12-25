@@ -4,11 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN_SRC="$ROOT_DIR/target/release/selah"
 
-if [[ ! -x "$BIN_SRC" ]]; then
-  echo "Building selah in release mode..."
-  export PATH="$HOME/.cargo/bin:$PATH"
-  (cd "$ROOT_DIR" && cargo build --release --bin selah)
-fi
+echo "Building selah in release mode..."
+export PATH="$HOME/.cargo/bin:$PATH"
+(cd "$ROOT_DIR" && cargo build --release --bin selah)
 
 install -Dm755 "$BIN_SRC" "$HOME/.local/bin/selah"
 install -Dm644 "$ROOT_DIR/assets/desktop/selah.desktop" "$HOME/.local/share/applications/selah.desktop"

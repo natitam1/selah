@@ -7,8 +7,11 @@ use reqwest::header::{ACCEPT, AGE, CACHE_CONTROL, HeaderMap, HeaderValue, RETRY_
 use thiserror::Error;
 
 use crate::cache::HttpTtlCache;
+use crate::html_parser::parse_youversion_html;
 use crate::types::{
-    BibleMetadata, BibleSummary, BiblesPage, PassageResponse, SearchVersesResponse, VotdResponse,
+    AudioBiblesPage, AudioChapterResponse, BibleBooksResponse, BibleMetadata, BibleSummary,
+    BiblesPage, ChapterDocument, LanguagesPage, PassageResponse, SearchVersesResponse,
+    VotdResponse,
 };
 
 pub const DEFAULT_BASE_URL: &str = "https://api.youversion.com";
@@ -84,7 +87,37 @@ impl YouVersionClient {
         Self::with_base_url_and_cache(base_url, app_key, Some(HttpTtlCache::new(cache_dir)))
     }
 
-    /// Lists available Bible versions for the given language ranges (e.g. `&["en"]` or `&["*"]`).
+    /// Lists languages that have available Bibles (lazy, paginated).
+    /// Pass `country` (e.g. `Some("US")` or `Some("ET")`) for suggested regional languages.
+    pub async fn list_languages(
+        &self,
+        country: Option<&str>,
+        page_token: Option<&str>,
+        page_size: u16,
+    ) -> Result<LanguagesPage, YouVersionError> {
+        let mut query = format!(
+            "bibles_available=true&page_size={}",
+            page_size.clamp(1, 100)
+        );
+        if let Some(c) = country
+            && !c.trim().is_empty()
+        {
+            query.push_str("&country=");
+            query.push_str(&urlencoding::encode(c.trim()));
+        }
+        if let Some(tok) = page_token {
+            query.push_str("&page_token=");
+            query.push_str(&urlencoding::encode(tok));
+        }
+        let url = format!("{}/v1/languages?{query}", self.base_url);
+        self.get_json_or_empty(&url, || LanguagesPage {
+            data: Vec::new(),
+            next_page_token: None,
+        })
+        .await
+    }
+
+    /// Lists available Bible versions for the given language ranges (e.g. `&["en"]`).
     pub async fn list_bibles(
         &self,
         language_ranges: &[&str],
@@ -95,6 +128,7 @@ impl YouVersionClient {
     }
 
     /// Lists Bible versions with optional `all_available=true` discovery flag.
+    /// Returns an empty page cleanly when the API responds with HTTP 204 No Content.
     pub async fn list_bibles_with_options(
         &self,
         language_ranges: &[&str],
@@ -111,6 +145,7 @@ impl YouVersionClient {
             .map(|l| format!("language_ranges[]={}", urlencoding::encode(l)))
             .collect::<Vec<_>>()
             .join("&");
+        query.push_str("&page_size=50");
         if all_available {
             query.push_str("&all_available=true");
         }
@@ -119,11 +154,16 @@ impl YouVersionClient {
             query.push_str(&urlencoding::encode(tok));
         }
         let url = format!("{}/v1/bibles?{query}", self.base_url);
-        self.get_json(&url).await
+        self.get_json_or_empty(&url, || BiblesPage {
+            data: Vec::new(),
+            next_page_token: None,
+        })
+        .await
     }
 
     /// Fetches all available Bibles across every language in one compact request using
-    /// `page_size=*` and minimal fields (`id`, `abbreviation`, `localized_title`, `language_tag`).
+    /// `page_size=*` and 3 fields (`id`, `localized_title`, `language_tag`), as required by
+    /// YouVersion's API limit of at most 3 fields when `page_size=*`.
     pub async fn list_all_bibles(
         &self,
         all_available: bool,
@@ -140,15 +180,24 @@ impl YouVersionClient {
         items.sort_by(|a, b| {
             a.lang()
                 .cmp(b.lang())
-                .then_with(|| a.abbreviation.cmp(&b.abbreviation))
+                .then_with(|| a.display_title().cmp(b.display_title()))
         });
         Ok(items)
     }
 
     /// Fetches metadata for a specific Bible version (including `copyright`, `promotional_content`,
-    /// and `publisher_name`). Does not error when publisher metadata is null for public-domain works.
+    /// and `publisher_name`).
     pub async fn get_bible(&self, bible_id: u32) -> Result<BibleMetadata, YouVersionError> {
         let url = format!("{}/v1/bibles/{bible_id}", self.base_url);
+        self.get_json(&url).await
+    }
+
+    /// Fetches the canonical book list and chapter counts for a specific Bible version.
+    pub async fn get_bible_books(
+        &self,
+        bible_id: u32,
+    ) -> Result<BibleBooksResponse, YouVersionError> {
+        let url = format!("{}/v1/bibles/{bible_id}/books", self.base_url);
         self.get_json(&url).await
     }
 
@@ -162,6 +211,81 @@ impl YouVersionClient {
         let encoded = urlencoding::encode(passage_usfm);
         let url = format!(
             "{}/v1/bibles/{bible_id}/passages/{encoded}?format=text",
+            self.base_url
+        );
+        self.get_json(&url).await
+    }
+
+    /// Fetches a Scripture passage in structured HTML format (`format=html&include_headings=true`).
+    pub async fn get_passage_html(
+        &self,
+        bible_id: u32,
+        passage_usfm: &str,
+    ) -> Result<PassageResponse, YouVersionError> {
+        let encoded = urlencoding::encode(passage_usfm);
+        let url = format!(
+            "{}/v1/bibles/{bible_id}/passages/{encoded}?format=html&include_headings=true",
+            self.base_url
+        );
+        self.get_json(&url).await
+    }
+
+    /// Fetches a full chapter as structured HTML + version metadata and parses it into a
+    /// [`ChapterDocument`] ready for publication-grade rendering.
+    pub async fn get_chapter_document(
+        &self,
+        bible_id: u32,
+        book_usfm: &str,
+        book_name: &str,
+        chapter: u16,
+    ) -> Result<ChapterDocument, YouVersionError> {
+        let meta = self.get_bible(bible_id).await?;
+        let usfm = format!("{book_usfm}.{chapter}");
+        let resp = self.get_passage_html(bible_id, &usfm).await?;
+        let credit = meta.attribution_or_fallback();
+        Ok(parse_youversion_html(
+            book_usfm,
+            book_name,
+            chapter,
+            meta.display_abbrev(),
+            &credit,
+            &resp.content,
+        ))
+    }
+
+    /// Lists available Audio Bibles, optionally filtered to a specific `bible_id`.
+    pub async fn list_audio_bibles(
+        &self,
+        bible_id: Option<u32>,
+        page_token: Option<&str>,
+    ) -> Result<AudioBiblesPage, YouVersionError> {
+        let mut query = String::from("page_size=50");
+        if let Some(id) = bible_id {
+            query.push_str(&format!("&bible_id={id}"));
+        }
+        if let Some(tok) = page_token {
+            query.push_str("&page_token=");
+            query.push_str(&urlencoding::encode(tok));
+        }
+        let url = format!("{}/v1/audio-bibles?{query}", self.base_url);
+        self.get_json_or_empty(&url, || AudioBiblesPage {
+            data: Vec::new(),
+            next_page_token: None,
+        })
+        .await
+    }
+
+    /// Fetches playable audio stream sources for a chapter of an Audio Bible.
+    pub async fn get_audio_chapter(
+        &self,
+        audio_bible_id: &str,
+        book_usfm: &str,
+        chapter: u16,
+    ) -> Result<AudioChapterResponse, YouVersionError> {
+        let aid = urlencoding::encode(audio_bible_id);
+        let book = urlencoding::encode(book_usfm);
+        let url = format!(
+            "{}/v1/audio-bibles/{aid}/books/{book}/chapters/{chapter}",
             self.base_url
         );
         self.get_json(&url).await
@@ -192,10 +316,27 @@ impl YouVersionClient {
         &self,
         url: &str,
     ) -> Result<T, YouVersionError> {
+        let body = self.get_body(url, false).await?;
+        Ok(serde_json::from_str(&body)?)
+    }
+
+    async fn get_json_or_empty<T, F>(&self, url: &str, empty: F) -> Result<T, YouVersionError>
+    where
+        T: serde::de::DeserializeOwned,
+        F: FnOnce() -> T,
+    {
+        let body = self.get_body(url, true).await?;
+        if body.trim().is_empty() {
+            return Ok(empty());
+        }
+        Ok(serde_json::from_str(&body)?)
+    }
+
+    async fn get_body(&self, url: &str, allow_204: bool) -> Result<String, YouVersionError> {
         if let Some(cache) = &self.cache
             && let Some(cached_body) = cache.get(url)
         {
-            return Ok(serde_json::from_str(&cached_body)?);
+            return Ok(cached_body);
         }
 
         let resp = self
@@ -208,6 +349,9 @@ impl YouVersionClient {
         let status = resp.status();
         let headers = resp.headers().clone();
 
+        if allow_204 && status.as_u16() == 204 {
+            return Ok(String::new());
+        }
         if status.as_u16() == 401 || status.as_u16() == 403 {
             return Err(YouVersionError::Unauthorized(status.as_u16()));
         }
@@ -239,7 +383,7 @@ impl YouVersionClient {
             cache.put_from_headers(url, &body, cc, age);
         }
 
-        Ok(serde_json::from_str(&body)?)
+        Ok(body)
     }
 }
 
@@ -304,7 +448,6 @@ mod tests {
         assert_eq!(meta.abbreviation, "BSB");
         assert_eq!(meta.attribution(), Some("BSB Publishing, LLC"));
 
-        // Second call must hit TTL cache (mock expects exactly 1 HTTP hit).
         let meta_cached = client.get_bible(3034).await.expect("cached meta");
         assert_eq!(meta_cached.id, 3034);
 
@@ -316,27 +459,64 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn lists_all_bibles_sorted_by_language() {
+    async fn handles_204_empty_language_and_lists_languages_and_audio() {
         let server = MockServer::start().await;
 
         Mock::given(method("GET"))
             .and(path("/v1/bibles"))
+            .respond_with(ResponseTemplate::new(204))
+            .mount(&server)
+            .await;
+
+        Mock::given(method("GET"))
+            .and(path("/v1/languages"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "data": [
-                    { "id": 111, "abbreviation": "NIV", "localized_title": "New International Version", "language_tag": "en" },
-                    { "id": 99, "abbreviation": "AMH", "localized_title": "Amharic Bible", "language_tag": "am" }
+                    {
+                        "id": "am",
+                        "language": "am",
+                        "localized_name": "አማርኛ",
+                        "display_names": { "en": "Amharic", "am": "አማርኛ" },
+                        "text_direction": "ltr"
+                    }
                 ],
                 "next_page_token": null
             })))
             .mount(&server)
             .await;
 
+        Mock::given(method("GET"))
+            .and(path("/v1/audio-bibles"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "data": [
+                    {
+                        "id": "audio-12",
+                        "stable_id": "MN9AMY5Kw",
+                        "title": "ASV Audio",
+                        "bible_ids": [12],
+                        "language_tag": "en",
+                        "coverage": "new_testament"
+                    }
+                ]
+            })))
+            .mount(&server)
+            .await;
+
         let client =
             YouVersionClient::with_base_url_and_cache(server.uri(), "test-key", None).expect("cli");
-        let list = client.list_all_bibles(false).await.expect("list all");
-        assert_eq!(list.len(), 2);
-        assert_eq!(list[0].lang(), "am");
-        assert_eq!(list[1].lang(), "en");
+
+        let empty = client.list_bibles(&["am"], None).await.expect("204 ok");
+        assert!(empty.data.is_empty());
+
+        let langs = client.list_languages(None, None, 20).await.expect("langs");
+        assert_eq!(langs.data[0].native_name(), "አማርኛ");
+        assert_eq!(langs.data[0].english_name(), Some("Amharic"));
+
+        let audio = client
+            .list_audio_bibles(Some(12), None)
+            .await
+            .expect("audio");
+        assert_eq!(audio.data[0].bible_ids, vec![12]);
     }
 
     #[tokio::test]

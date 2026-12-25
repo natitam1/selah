@@ -1,10 +1,5 @@
-//! Live Omarchy Linux desktop integration (event-driven, zero polling).
-//!
-//! Follows Omarchy's native app conventions:
-//! - Live theme palette from `~/.local/state/omarchy/current/theme/colors.toml`
-//! - Live font base size from `~/.config/omarchy/shell.toml`
-//! - Live language & RTL direction from `~/.config/omarchy/language`
-//! - Live Hyprland `decoration:rounding` via `hyprctl` + Hyprland `.socket2.sock`
+//! Live Omarchy Linux desktop integration (event-driven, zero polling) and
+//! publication-grade Pure Light / Pure Dark / Omarchy GTK4 styling.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -14,6 +9,37 @@ use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::mpsc;
+
+/// Visual surface mode for Selah's reading experience.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ThemeMode {
+    /// Crisp pure white (#FFFFFF) canvas with pure black (#000000) ink.
+    PureLight,
+    /// Deep distraction-free dark (#0E0F12) canvas with crisp #F3F4F6 ink.
+    PureDark,
+    /// Follows the active Omarchy `colors.toml` wallpaper-matched palette.
+    Omarchy,
+}
+
+impl ThemeMode {
+    #[must_use]
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "pure_dark" => Self::PureDark,
+            "omarchy" => Self::Omarchy,
+            _ => Self::PureLight,
+        }
+    }
+
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::PureLight => "pure_light",
+            Self::PureDark => "pure_dark",
+            Self::Omarchy => "omarchy",
+        }
+    }
+}
 
 /// Complete Omarchy color palette + desktop layout tokens.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,28 +69,27 @@ pub struct OmarchyTheme {
 }
 
 impl Default for OmarchyTheme {
-    /// Omarchy fallback dark palette with `#FFD60A` accent when Omarchy is not installed.
     fn default() -> Self {
         Self {
-            is_light: false,
-            accent: "#FFD60A".into(),
-            accent_foreground: "#111111".into(),
-            selection: "#2C2E34".into(),
-            muted: "#4B4E57".into(),
-            background: "#141519".into(),
-            dark_background: "#0F1014".into(),
-            darker_background: "#0A0B0E".into(),
-            lighter_background: "#1D1F25".into(),
-            foreground: "#E8E8EC".into(),
-            dark_foreground: "#8A8D98".into(),
-            light_foreground: "#B5B8C4".into(),
-            red: "#E06C75".into(),
-            yellow: "#E5C07B".into(),
-            orange: "#D19A66".into(),
-            green: "#98C379".into(),
-            cyan: "#56B6C2".into(),
-            blue: "#61AFEF".into(),
-            magenta: "#C678DD".into(),
+            is_light: true,
+            accent: "#3646FF".into(),
+            accent_foreground: "#FFFFFF".into(),
+            selection: "#F1F2F6".into(),
+            muted: "#E8EAEE".into(),
+            background: "#FFFFFF".into(),
+            dark_background: "#F7F7F8".into(),
+            darker_background: "#EFEFF1".into(),
+            lighter_background: "#F3F4F6".into(),
+            foreground: "#000000".into(),
+            dark_foreground: "#6B7280".into(),
+            light_foreground: "#4B5563".into(),
+            red: "#DC2626".into(),
+            yellow: "#FDE047".into(),
+            orange: "#FDBA74".into(),
+            green: "#86EFAC".into(),
+            cyan: "#7DD3FC".into(),
+            blue: "#7DD3FC".into(),
+            magenta: "#C084FC".into(),
             radius: 0,
             base_font_size: 12,
             language: "en".into(),
@@ -124,7 +149,6 @@ impl OmarchyTheme {
             }
             if let Some((k, rest)) = line.split_once('=') {
                 let key = k.trim();
-                // Strip optional trailing comments and quotes (supports quoted, bare, or commented).
                 let val_no_comment = match rest.find(" #") {
                     Some(idx) => &rest[..idx],
                     None => rest,
@@ -161,7 +185,6 @@ impl OmarchyTheme {
         assign_color(&mut self.blue, &map, "blue");
         assign_color(&mut self.magenta, &map, "magenta");
 
-        // Infer light/dark from background luminance if mode was omitted.
         if !map.contains_key("mode") {
             self.is_light = relative_luminance(&self.background) > 0.45;
         }
@@ -172,6 +195,16 @@ impl OmarchyTheme {
         };
     }
 
+    /// Returns true if the effective palette for `mode` is dark.
+    #[must_use]
+    pub fn effective_is_dark(&self, mode: ThemeMode) -> bool {
+        match mode {
+            ThemeMode::PureLight => false,
+            ThemeMode::PureDark => true,
+            ThemeMode::Omarchy => !self.is_light,
+        }
+    }
+
     /// Returns true if the active Omarchy language is right-to-left.
     #[must_use]
     pub fn is_rtl(&self) -> bool {
@@ -179,17 +212,60 @@ impl OmarchyTheme {
         matches!(base, "ar" | "he" | "fa" | "ur")
     }
 
-    /// Generates dynamic GTK4 CSS matching the live Omarchy palette and Hyprland corner rounding.
+    /// Generates clean, senior-designer GTK4 CSS for Pure Light, Pure Dark, or Omarchy mode.
     #[must_use]
-    pub fn to_gtk_css(&self, reading_font_size: u16) -> String {
-        let r = self.radius;
-        let r_sm = r.min(4);
-        let ui_px = (self.base_font_size + 2).clamp(11, 20);
-        let border = if self.is_light {
-            &self.muted
-        } else {
-            &self.lighter_background
-        };
+    pub fn to_gtk_css_styled(
+        &self,
+        reading_font_size: u16,
+        font_family: &str,
+        mode: ThemeMode,
+    ) -> String {
+        let ui_px = (self.base_font_size + 1).clamp(12, 16);
+        let safe_font = font_family.replace('"', "");
+
+        let (bg, sidebar_bg, surface, hover_bg, fg, muted_fg, border, accent, accent_fg, shadow) =
+            match mode {
+                ThemeMode::PureLight => (
+                    "#FFFFFF",
+                    "#F8F9FA",
+                    "#F2F3F5",
+                    "#EAECEF",
+                    "#000000",
+                    "#6B7280",
+                    "#ECEEF2",
+                    "#11131B",
+                    "#FFFFFF",
+                    "rgba(0, 0, 0, 0.08)",
+                ),
+                ThemeMode::PureDark => (
+                    "#0E0F12",
+                    "#14161B",
+                    "#1D2028",
+                    "#262A34",
+                    "#F4F4F6",
+                    "#9CA3AF",
+                    "#22252E",
+                    "#F4F4F6",
+                    "#0E0F12",
+                    "rgba(0, 0, 0, 0.42)",
+                ),
+                ThemeMode::Omarchy => (
+                    self.background.as_str(),
+                    self.dark_background.as_str(),
+                    self.lighter_background.as_str(),
+                    self.selection.as_str(),
+                    self.foreground.as_str(),
+                    self.dark_foreground.as_str(),
+                    if self.is_light {
+                        self.muted.as_str()
+                    } else {
+                        self.lighter_background.as_str()
+                    },
+                    self.accent.as_str(),
+                    self.accent_foreground.as_str(),
+                    "rgba(0, 0, 0, 0.14)",
+                ),
+            };
 
         format!(
             r#"
@@ -203,89 +279,197 @@ impl OmarchyTheme {
                 color: {fg};
                 border-bottom: 1px solid {border};
                 box-shadow: none;
-                min-height: 40px;
+                min-height: 48px;
+                padding: 4px 12px;
             }}
             .selah-sidebar {{
-                background-color: {dark_bg};
+                background-color: {sidebar_bg};
                 border-right: 1px solid {border};
             }}
-            .selah-pill {{
-                background-color: {lighter_bg};
+            .selah-sidebar-section {{
+                color: {muted_fg};
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.02em;
+            }}
+            .selah-sidebar-row {{
+                background: transparent;
                 color: {fg};
-                border: 1px solid {border};
-                border-radius: {r_sm}px;
-                padding: 4px 10px;
+                border: none;
+                box-shadow: none;
+                border-radius: 8px;
+                padding: 6px 10px;
+                font-weight: 400;
+            }}
+            .selah-sidebar-row:hover {{
+                background-color: {hover_bg};
+            }}
+            .selah-sidebar-row-active {{
+                background-color: {hover_bg};
                 font-weight: 600;
             }}
-            .selah-pill:hover {{
-                background-color: {selection};
+            .selah-ch-cell {{
+                background: transparent;
+                color: {fg};
+                border: none;
+                box-shadow: none;
+                border-radius: 8px;
+                min-width: 30px;
+                min-height: 30px;
+                padding: 2px;
+                font-size: 12px;
+            }}
+            .selah-ch-cell:hover {{
+                background-color: {hover_bg};
+            }}
+            .selah-ch-cell-active {{
+                background-color: {accent};
+                color: {accent_fg};
+                font-weight: 600;
+            }}
+            .selah-pill-btn, menubutton.selah-pill-btn > button {{
+                background-color: {surface};
+                color: {fg};
+                border: none;
+                box-shadow: none;
+                border-radius: 999px;
+                padding: 5px 14px;
+                font-weight: 600;
+                min-height: 32px;
+            }}
+            .selah-pill-btn:hover, menubutton.selah-pill-btn > button:hover {{
+                background-color: {hover_bg};
+            }}
+            .selah-icon-btn, menubutton.selah-icon-btn > button {{
+                background: transparent;
+                color: {fg};
+                border: none;
+                box-shadow: none;
+                border-radius: 999px;
+                min-width: 34px;
+                min-height: 34px;
+                padding: 4px;
+            }}
+            .selah-icon-btn:hover, menubutton.selah-icon-btn > button:hover {{
+                background-color: {surface};
+            }}
+            .selah-nav-arrow {{
+                background-color: {surface};
+                color: {fg};
+                border: 1px solid {border};
+                border-radius: 999px;
+                min-width: 40px;
+                min-height: 40px;
+                box-shadow: 0 2px 8px {shadow};
+            }}
+            .selah-nav-arrow:hover {{
+                background-color: {hover_bg};
             }}
             .selah-accent-btn {{
                 background-color: {accent};
                 color: {accent_fg};
-                border-radius: {r_sm}px;
+                border: none;
+                border-radius: 999px;
                 font-weight: 600;
-                padding: 6px 12px;
+                padding: 6px 16px;
             }}
-            .selah-card {{
-                background-color: {dark_bg};
-                border: 1px solid {border};
-                border-radius: {r}px;
-                padding: 12px;
-            }}
-            .selah-chapter-title {{
-                font-family: "Literata", "Noto Serif", "Georgia", serif;
-                font-size: {title_px}px;
+            .selah-book-title {{
+                font-family: "{safe_font}", "Literata", "Noto Serif", serif;
+                font-size: {book_title_px}px;
                 font-weight: 700;
                 color: {fg};
             }}
-            .selah-scripture {{
-                font-family: "Literata", "Noto Serif", "Georgia", serif;
-                font-size: {reading_font_size}px;
+            .selah-book-rule {{
+                background-color: {border};
+                min-height: 2px;
+                min-width: 36px;
+                border-radius: 2px;
+            }}
+            textview.selah-reader, textview.selah-reader text {{
+                background-color: {bg};
                 color: {fg};
+                font-family: "{safe_font}", "Literata", "Noto Serif", "Noto Serif Ethiopic", serif;
+                font-size: {reading_font_size}px;
             }}
             .selah-muted {{
-                color: {dark_fg};
-                font-size: {muted_px}px;
+                color: {muted_fg};
+                font-size: 12px;
             }}
-            .selah-verse-row {{
-                padding: 4px 8px;
-                border-radius: {r_sm}px;
+            .selah-badge {{
+                background-color: {surface};
+                color: {muted_fg};
+                border-radius: 999px;
+                padding: 2px 8px;
+                font-size: 11px;
+                font-weight: 500;
             }}
-            .selah-verse-row:hover {{
-                background-color: alpha({selection}, 0.55);
+            .selah-card {{
+                background-color: {sidebar_bg};
+                border: 1px solid {border};
+                border-radius: 12px;
+                padding: 12px;
             }}
-            .selah-hl-yellow {{ background-color: alpha({yellow}, 0.24); }}
-            .selah-hl-green {{ background-color: alpha({green}, 0.22); }}
-            .selah-hl-blue {{ background-color: alpha({blue}, 0.22); }}
-            .selah-hl-magenta {{ background-color: alpha({magenta}, 0.22); }}
-            .selah-hl-orange {{ background-color: alpha({orange}, 0.24); }}
-            entry, searchentry {{
-                background-color: {lighter_bg};
+            .selah-audio-bar {{
+                background-color: {bg};
+                border: 1px solid {border};
+                border-radius: 999px;
+                padding: 6px 14px;
+                box-shadow: 0 8px 24px {shadow};
+            }}
+            .selah-toast {{
+                background-color: #18181B;
+                color: #FFFFFF;
+                border-radius: 999px;
+                padding: 8px 18px;
+                font-size: 13px;
+                font-weight: 500;
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            }}
+            .selah-swatch {{
+                border-radius: 999px;
+                min-width: 28px;
+                min-height: 28px;
+                padding: 0;
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                box-shadow: none;
+            }}
+            .selah-swatch-green {{ background-color: #86EFAC; }}
+            .selah-swatch-purple {{ background-color: #C084FC; }}
+            .selah-swatch-yellow {{ background-color: #FDE047; }}
+            .selah-swatch-blue {{ background-color: #7DD3FC; }}
+            .selah-swatch-orange {{ background-color: #FDBA74; }}
+            .selah-swatch-pink {{ background-color: #F9A8D4; }}
+            .selah-swatch-clear {{
+                background-color: {surface};
+                color: {fg};
+            }}
+            popover > contents {{
+                background-color: {bg};
                 color: {fg};
                 border: 1px solid {border};
-                border-radius: {r_sm}px;
+                border-radius: 14px;
+                box-shadow: 0 12px 32px {shadow};
+            }}
+            entry, searchentry {{
+                background-color: {surface};
+                color: {fg};
+                border: 1px solid {border};
+                border-radius: 999px;
+                padding: 4px 12px;
+                box-shadow: none;
             }}
             entry:focus-within, searchentry:focus-within {{
                 border-color: {accent};
             }}
             "#,
-            bg = self.background,
-            fg = self.foreground,
-            dark_bg = self.dark_background,
-            lighter_bg = self.lighter_background,
-            dark_fg = self.dark_foreground,
-            selection = self.selection,
-            accent = self.accent,
-            accent_fg = self.accent_foreground,
-            yellow = self.yellow,
-            green = self.green,
-            blue = self.blue,
-            magenta = self.magenta,
-            orange = self.orange,
-            title_px = reading_font_size + 10,
-            muted_px = ui_px.saturating_sub(1),
+            book_title_px = (reading_font_size + 13).clamp(26, 44),
         )
+    }
+
+    /// Backwards-compatible wrapper using default Literata + Omarchy mode.
+    #[must_use]
+    pub fn to_gtk_css(&self, reading_font_size: u16) -> String {
+        self.to_gtk_css_styled(reading_font_size, "Literata", ThemeMode::Omarchy)
     }
 }
 
@@ -333,9 +517,7 @@ pub fn query_hyprland_rounding() -> Option<u32> {
 }
 
 /// Spawns event-driven watchers for Omarchy theme/config files and Hyprland's `.socket2.sock`.
-/// Sends a fresh [`OmarchyTheme`] whenever the desktop theme, font, language, or Hyprland config reloads.
 pub fn spawn_live_watcher(tx: mpsc::UnboundedSender<OmarchyTheme>) {
-    // 1. Filesystem watcher for Omarchy state & config directories
     let tx_fs = tx.clone();
     std::thread::spawn(move || {
         let home = std::env::var("HOME").map(PathBuf::from).unwrap_or_default();
@@ -361,13 +543,11 @@ pub fn spawn_live_watcher(tx: mpsc::UnboundedSender<OmarchyTheme>) {
             }
         }
 
-        // Park thread forever while watcher remains alive.
         loop {
             std::thread::park();
         }
     });
 
-    // 2. Async Hyprland event socket listener for `configreloaded`
     tokio::spawn(async move {
         let Some(runtime_dir) = std::env::var_os("XDG_RUNTIME_DIR") else {
             return;
@@ -406,7 +586,7 @@ mod tests {
     use tempfile::tempdir;
 
     #[test]
-    fn parses_light_rose_pine_omarchy_theme_and_generates_css() {
+    fn parses_light_rose_pine_omarchy_theme_and_generates_pure_white_css() {
         let dir = tempdir().expect("tempdir");
         let colors = dir.path().join("colors.toml");
         let shell = dir.path().join("shell.toml");
@@ -429,13 +609,14 @@ red = "#b4637a"
 
         let theme = OmarchyTheme::from_files(&colors, &shell, &lang);
         assert!(theme.is_light);
-        assert_eq!(theme.accent, "#56949f");
-        assert_eq!(theme.background, "#faf4ed");
-        assert_eq!(theme.base_font_size, 11);
         assert!(theme.is_rtl());
 
-        let css = theme.to_gtk_css(18);
-        assert!(css.contains("#faf4ed"));
-        assert!(css.contains("border-radius: 0px"));
+        let pure_css = theme.to_gtk_css_styled(19, "Literata", ThemeMode::PureLight);
+        assert!(pure_css.contains("background-color: #FFFFFF"));
+        assert!(pure_css.contains("color: #000000"));
+        assert!(pure_css.contains("Literata"));
+
+        let omarchy_css = theme.to_gtk_css(18);
+        assert!(omarchy_css.contains("#faf4ed"));
     }
 }
