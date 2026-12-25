@@ -1,7 +1,7 @@
 //! Local SQLite WAL study database for highlights, notes, bookmarks, reading history,
 //! downloaded YouVersion versions, and typography/theme preferences.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -154,6 +154,7 @@ pub struct ReadingPreferences {
     pub active_bible_id: String,
     pub active_language: String,
     pub theme_mode: String,
+    pub sidebar_width: u16,
 }
 
 impl Default for ReadingPreferences {
@@ -161,13 +162,14 @@ impl Default for ReadingPreferences {
         Self {
             last_usfm: "JHN.3".to_string(),
             font_size: 19,
-            font_family: "Literata".to_string(),
+            font_family: "Noto Serif".to_string(),
             line_spacing: 175,
             paragraph_mode: true,
             red_letter: true,
             active_bible_id: "local:BSB".to_string(),
             active_language: "en".to_string(),
             theme_mode: "pure_light".to_string(),
+            sidebar_width: 252,
         }
     }
 }
@@ -436,6 +438,13 @@ impl StudyStore {
         Ok(out)
     }
 
+    /// Removes a bookmark by ID.
+    pub fn remove_bookmark(&self, id: &str) -> Result<()> {
+        self.conn
+            .execute("DELETE FROM bookmarks WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     /// Records a chapter visit in reading history (keeps most recent 50 entries).
     pub fn record_history(&self, usfm: &str, label: &str) -> Result<()> {
         let now = Utc::now().timestamp();
@@ -548,6 +557,65 @@ impl StudyStore {
         Ok(())
     }
 
+    /// Saves a batch of downloaded chapters inside a single fast SQLite transaction.
+    pub fn save_downloaded_chapters_batch(
+        &self,
+        bible_id: u32,
+        chapters: &[(String, String)],
+    ) -> Result<()> {
+        if chapters.is_empty() {
+            return Ok(());
+        }
+        let now = Utc::now().timestamp();
+        self.conn.execute_batch("BEGIN IMMEDIATE;")?;
+        let res = (|| -> Result<()> {
+            let mut stmt = self.conn.prepare(
+                "INSERT INTO downloaded_chapters (bible_id, usfm, html, cached_at)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(bible_id, usfm) DO UPDATE SET
+                     html = excluded.html,
+                     cached_at = excluded.cached_at",
+            )?;
+            for (usfm, html) in chapters {
+                stmt.execute(params![bible_id, usfm, html, now])?;
+            }
+            Ok(())
+        })();
+        match res {
+            Ok(()) => {
+                self.conn.execute_batch("COMMIT;")?;
+                Ok(())
+            }
+            Err(e) => {
+                let _ = self.conn.execute_batch("ROLLBACK;");
+                Err(e)
+            }
+        }
+    }
+
+    /// Counts how many chapters are stored locally for `bible_id`.
+    pub fn count_downloaded_chapters(&self, bible_id: u32) -> Result<usize> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM downloaded_chapters WHERE bible_id = ?1",
+            params![bible_id],
+            |row| row.get(0),
+        )?;
+        Ok(count.max(0) as usize)
+    }
+
+    /// Lists all chapter USFMs already downloaded for `bible_id` (used to resume downloads).
+    pub fn list_downloaded_chapter_usfms(&self, bible_id: u32) -> Result<HashSet<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT usfm FROM downloaded_chapters WHERE bible_id = ?1")?;
+        let rows = stmt.query_map(params![bible_id], |row| row.get::<_, String>(0))?;
+        let mut out = HashSet::new();
+        for row in rows {
+            out.insert(row?);
+        }
+        Ok(out)
+    }
+
     /// Retrieves a locally cached chapter's HTML if available.
     pub fn get_downloaded_chapter(&self, bible_id: u32, usfm: &str) -> Result<Option<String>> {
         let res = self
@@ -588,6 +656,11 @@ impl StudyStore {
                 "active_bible_id" => prefs.active_bible_id = v,
                 "active_language" if !v.trim().is_empty() => prefs.active_language = v,
                 "theme_mode" if !v.trim().is_empty() => prefs.theme_mode = v,
+                "sidebar_width" => {
+                    if let Ok(sw) = v.parse::<u16>() {
+                        prefs.sidebar_width = sw.clamp(185, 520);
+                    }
+                }
                 _ => {}
             }
         }
@@ -606,6 +679,7 @@ impl StudyStore {
             ("active_bible_id", prefs.active_bible_id.clone()),
             ("active_language", prefs.active_language.clone()),
             ("theme_mode", prefs.theme_mode.clone()),
+            ("sidebar_width", prefs.sidebar_width.to_string()),
         ];
         for (k, v) in pairs {
             self.conn.execute(

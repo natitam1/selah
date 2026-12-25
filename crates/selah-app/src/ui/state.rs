@@ -1,7 +1,6 @@
 //! Shared application state and helpers for Selah v2 GTK4 UI.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use gtk4::gdk;
@@ -13,6 +12,20 @@ use selah_omarchy::{OmarchyTheme, ThemeMode};
 use selah_youversion::{ChapterBlock, ChapterDocument, VerseSpan};
 
 pub type CallbackSlot = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StudyViewKind {
+    Bookmarks,
+    Highlights,
+    Notes,
+    History,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActivePane {
+    Reader,
+    Study(StudyViewKind),
+}
 
 pub struct VerseRange {
     pub verse: u16,
@@ -34,7 +47,8 @@ pub struct AppState {
     pub render_epoch: u64,
     pub active_abbrev: String,
     pub active_audio_bible_id: Option<String>,
-    pub selected_verses: BTreeSet<u16>,
+    pub selected_verse: Option<u16>,
+    pub active_pane: ActivePane,
     pub verse_ranges: Vec<VerseRange>,
     pub current_doc: Option<ChapterDocument>,
 }
@@ -130,7 +144,8 @@ pub fn step_chapter(state: &Rc<RefCell<AppState>>, delta: i32) {
             }
         }
     }
-    st.selected_verses.clear();
+    st.selected_verse = None;
+    st.active_pane = ActivePane::Reader;
 }
 
 pub fn jump_to_ref(state: &Rc<RefCell<AppState>>, book_usfm: &str, chapter: u16) -> bool {
@@ -139,7 +154,8 @@ pub fn jump_to_ref(state: &Rc<RefCell<AppState>>, book_usfm: &str, chapter: u16)
         let max_ch = st.books[idx].chapters;
         st.current_book_idx = idx;
         st.current_chapter = chapter.clamp(1, max_ch);
-        st.selected_verses.clear();
+        st.selected_verse = None;
+        st.active_pane = ActivePane::Reader;
         true
     } else {
         false

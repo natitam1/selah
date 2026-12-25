@@ -269,7 +269,7 @@ impl OmarchyTheme {
 
         format!(
             r#"
-            window, .background {{
+            window.selah-window {{
                 background-color: {bg};
                 color: {fg};
                 font-size: {ui_px}px;
@@ -279,12 +279,28 @@ impl OmarchyTheme {
                 color: {fg};
                 border-bottom: 1px solid {border};
                 box-shadow: none;
-                min-height: 48px;
-                padding: 4px 12px;
+                min-height: 44px;
+                padding: 0 12px;
             }}
             .selah-sidebar {{
                 background-color: {sidebar_bg};
-                border-right: 1px solid {border};
+            }}
+            paned > separator {{
+                min-width: 5px;
+                min-height: 5px;
+                background-color: transparent;
+                background-image: none;
+                border-left: 1px solid {border};
+            }}
+            paned > separator:hover, paned > separator:active {{
+                background-color: {hover_bg};
+            }}
+            flowboxchild {{
+                padding: 0;
+                margin: 0;
+                min-width: 0;
+                outline: none;
+                background: transparent;
             }}
             .selah-sidebar-section {{
                 color: {muted_fg};
@@ -298,7 +314,9 @@ impl OmarchyTheme {
                 border: none;
                 box-shadow: none;
                 border-radius: 8px;
-                padding: 6px 10px;
+                min-height: 28px;
+                padding: 4px 10px;
+                font-size: 13px;
                 font-weight: 400;
             }}
             .selah-sidebar-row:hover {{
@@ -313,10 +331,10 @@ impl OmarchyTheme {
                 color: {fg};
                 border: none;
                 box-shadow: none;
-                border-radius: 8px;
-                min-width: 30px;
-                min-height: 30px;
-                padding: 2px;
+                border-radius: 7px;
+                min-width: 28px;
+                min-height: 28px;
+                padding: 0;
                 font-size: 12px;
             }}
             .selah-ch-cell:hover {{
@@ -333,9 +351,10 @@ impl OmarchyTheme {
                 border: none;
                 box-shadow: none;
                 border-radius: 999px;
-                padding: 5px 14px;
-                font-weight: 600;
-                min-height: 32px;
+                padding: 0 12px;
+                min-height: 30px;
+                font-size: 13px;
+                font-weight: 500;
             }}
             .selah-pill-btn:hover, menubutton.selah-pill-btn > button:hover {{
                 background-color: {hover_bg};
@@ -345,10 +364,12 @@ impl OmarchyTheme {
                 color: {fg};
                 border: none;
                 box-shadow: none;
-                border-radius: 999px;
-                min-width: 34px;
-                min-height: 34px;
-                padding: 4px;
+                border-radius: 8px;
+                min-width: 30px;
+                min-height: 30px;
+                padding: 0 6px;
+                font-size: 13px;
+                font-weight: 500;
             }}
             .selah-icon-btn:hover, menubutton.selah-icon-btn > button:hover {{
                 background-color: {surface};
@@ -358,8 +379,9 @@ impl OmarchyTheme {
                 color: {fg};
                 border: 1px solid {border};
                 border-radius: 999px;
-                min-width: 40px;
-                min-height: 40px;
+                min-width: 38px;
+                min-height: 38px;
+                padding: 0;
                 box-shadow: 0 2px 8px {shadow};
             }}
             .selah-nav-arrow:hover {{
@@ -369,13 +391,24 @@ impl OmarchyTheme {
                 background-color: {accent};
                 color: {accent_fg};
                 border: none;
+                box-shadow: none;
                 border-radius: 999px;
+                min-height: 30px;
+                font-size: 13px;
                 font-weight: 600;
-                padding: 6px 16px;
+                padding: 0 14px;
+            }}
+            .selah-accent-btn:hover {{
+                opacity: 0.9;
             }}
             .selah-book-title {{
-                font-family: "{safe_font}", "Literata", "Noto Serif", serif;
+                font-family: "{safe_font}", "Noto Serif", "Liberation Serif", serif;
                 font-size: {book_title_px}px;
+                font-weight: 700;
+                color: {fg};
+            }}
+            .selah-section-title {{
+                font-size: 20px;
                 font-weight: 700;
                 color: {fg};
             }}
@@ -388,8 +421,12 @@ impl OmarchyTheme {
             textview.selah-reader, textview.selah-reader text {{
                 background-color: {bg};
                 color: {fg};
-                font-family: "{safe_font}", "Literata", "Noto Serif", "Noto Serif Ethiopic", serif;
+                font-family: "{safe_font}", "Noto Serif", "Liberation Serif", serif;
                 font-size: {reading_font_size}px;
+            }}
+            textview.selah-reader text selection {{
+                background-color: transparent;
+                color: {fg};
             }}
             .selah-muted {{
                 color: {muted_fg};
@@ -406,8 +443,18 @@ impl OmarchyTheme {
             .selah-card {{
                 background-color: {sidebar_bg};
                 border: 1px solid {border};
-                border-radius: 12px;
-                padding: 12px;
+                border-radius: 10px;
+                padding: 10px 12px;
+            }}
+            .selah-modal-backdrop {{
+                background-color: rgba(0, 0, 0, 0.28);
+            }}
+            .selah-modal-card {{
+                background-color: {bg};
+                color: {fg};
+                border: 1px solid {border};
+                border-radius: 14px;
+                box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
             }}
             .selah-audio-bar {{
                 background-color: {bg};
@@ -420,17 +467,17 @@ impl OmarchyTheme {
                 background-color: #18181B;
                 color: #FFFFFF;
                 border-radius: 999px;
-                padding: 8px 18px;
-                font-size: 13px;
+                padding: 7px 16px;
+                font-size: 12px;
                 font-weight: 500;
                 box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
             }}
             .selah-swatch {{
                 border-radius: 999px;
-                min-width: 28px;
-                min-height: 28px;
+                min-width: 26px;
+                min-height: 26px;
                 padding: 0;
-                border: 1px solid rgba(0, 0, 0, 0.12);
+                border: 1px solid rgba(0, 0, 0, 0.14);
                 box-shadow: none;
             }}
             .selah-swatch-green {{ background-color: #86EFAC; }}
@@ -443,26 +490,49 @@ impl OmarchyTheme {
                 background-color: {surface};
                 color: {fg};
             }}
+            popover, popover.background {{
+                background: transparent;
+                background-color: transparent;
+                box-shadow: none;
+                padding: 0;
+            }}
             popover > contents {{
                 background-color: {bg};
                 color: {fg};
                 border: 1px solid {border};
-                border-radius: 14px;
-                box-shadow: 0 12px 32px {shadow};
+                border-radius: 12px;
+                padding: 4px;
+                box-shadow: 0 10px 28px {shadow};
+            }}
+            popover > arrow {{
+                background-color: {bg};
+                border: 1px solid {border};
+            }}
+            progressbar trough {{
+                background-color: {surface};
+                border-radius: 999px;
+                min-height: 6px;
+            }}
+            progressbar progress {{
+                background-color: {accent};
+                border-radius: 999px;
+                min-height: 6px;
             }}
             entry, searchentry {{
                 background-color: {surface};
                 color: {fg};
                 border: 1px solid {border};
-                border-radius: 999px;
-                padding: 4px 12px;
+                border-radius: 10px;
+                min-height: 32px;
+                padding: 2px 10px;
+                font-size: 13px;
                 box-shadow: none;
             }}
             entry:focus-within, searchentry:focus-within {{
                 border-color: {accent};
             }}
             "#,
-            book_title_px = (reading_font_size + 13).clamp(26, 44),
+            book_title_px = (reading_font_size + 11).clamp(24, 40),
         )
     }
 

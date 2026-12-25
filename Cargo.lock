@@ -2237,6 +2237,7 @@ dependencies = [
  "directories",
  "gtk4",
  "libadwaita",
+ "pango",
  "selah-core",
  "selah-omarchy",
  "selah-youversion",

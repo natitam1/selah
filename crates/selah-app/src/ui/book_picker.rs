@@ -14,6 +14,7 @@ pub fn build_book_picker_popover(
 ) -> gtk4::Popover {
     let popover = gtk4::Popover::new();
     popover.set_has_arrow(true);
+    popover.set_autohide(true);
 
     let root = gtk4::Box::new(gtk4::Orientation::Vertical, 10);
     root.set_margin_start(14);

@@ -43,6 +43,7 @@ sha2 = "0.10"
 base64 = "0.22"
 oo7 = { version = "0.4", default-features = false, features = ["tokio", "native_crypto"] }
 gtk4 = { version = "0.9", features = ["v4_14"] }
+pango = { version = "0.20", features = ["v1_56"] }
 libadwaita = { version = "0.7", features = ["v1_5"] }
 wiremock = "0.6"
 tempfile = "3.19"
