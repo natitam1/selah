@@ -83,7 +83,8 @@ pub fn build_book_picker_popover(
             let q = search.text().trim().to_ascii_lowercase();
 
             // If a book is chosen for chapter picking, show its chapter grid
-            if let Some(sel_usfm) = selected_book.borrow().clone()
+            let sel_opt = selected_book.borrow().clone();
+            if let Some(sel_usfm) = sel_opt
                 && let Some(book) = books.iter().find(|b| b.usfm == sel_usfm)
             {
                 let back = gtk4::Button::with_label(&format!("←  {}", book.name));
@@ -94,7 +95,8 @@ pub fn build_book_picker_popover(
                     let rs = Rc::clone(&rebuild_slot_in);
                     back.connect_clicked(move |_| {
                         *sb.borrow_mut() = None;
-                        if let Some(cb) = rs.borrow().as_ref() {
+                        let cb = rs.borrow().clone();
+                        if let Some(cb) = cb {
                             cb();
                         }
                     });

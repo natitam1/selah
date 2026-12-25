@@ -278,10 +278,12 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
         let slot = Rc::clone(&render_slot);
         let sb_slot = Rc::clone(&sidebar_rebuild_slot);
         Rc::new(move || {
-            if let Some(f) = slot.borrow().as_ref() {
+            let f = slot.borrow().clone();
+            if let Some(f) = f {
                 f();
             }
-            if let Some(sb) = sb_slot.borrow().as_ref() {
+            let sb = sb_slot.borrow().clone();
+            if let Some(sb) = sb {
                 sb();
             }
         })
@@ -427,11 +429,13 @@ fn build_window(app: &adw::Application, initial_ref: Option<&str>) -> Result<()>
                 let usfm_ref = format!("{}.{chapter}", book.usfm);
 
                 // Fast path: check locally downloaded chapter cache first!
-                if let Ok(Some(cached_html)) = state
+                let cached_html_opt = state
                     .borrow()
                     .study
                     .get_downloaded_chapter(yvp_id, &usfm_ref)
-                {
+                    .ok()
+                    .flatten();
+                if let Some(cached_html) = cached_html_opt {
                     let doc = parse_youversion_html(
                         &book.usfm,
                         &book.name,
